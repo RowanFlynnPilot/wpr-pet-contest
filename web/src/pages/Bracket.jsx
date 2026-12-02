@@ -143,7 +143,10 @@ export default function Bracket() {
   else if (projecting) dek = `${period(`The bracket is set when the Open Round closes ${apDateTime(round1.closes_at)}`)} Here’s how it would look if voting ended now.`
   else if (liveBracketRound) dek = `The ${label} is live. Totals started at zero; the pet with more votes at the buzzer moves on. Ties go to the better seed.`
   else if (hasBracket) dek = 'Every head-to-head so far. Totals reset at the start of every round.'
-  else dek = `The top ${c.bracketSize} pets from the Open Round make the bracket.`
+  else
+    dek = c.lastChanceOn
+      ? `The top ${c.safeSize} pets from the Open Round make the bracket, and the Last Chance winner takes the last spot.`
+      : `The top ${c.bracketSize} pets from the Open Round make the bracket.`
 
   return (
     <div className="wrap section" style={{ paddingTop: 24 }}>
@@ -178,7 +181,7 @@ export default function Bracket() {
           <h2>No bracket yet</h2>
           <p>
             {c.phase === 'coming'
-              ? period(`Entries open ${apDate(c.contest.submissions_open_at)}. The top ${c.bracketSize} from the Open Round make the bracket`)
+              ? period(`Entries open ${apDate(c.contest.submissions_open_at)}. The top ${c.safeSize} from the Open Round make the bracket${c.lastChanceOn ? ', and the Last Chance winner takes the last spot' : ''}`)
               : c.phase === 'submissions'
               ? 'Entries are still coming in. The bracket is built from the Open Round results.'
               : 'The bracket appears once the Open Round has enough votes to project it.'}

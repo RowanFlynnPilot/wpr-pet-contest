@@ -2,6 +2,7 @@
 // leaderboard, the bubble, matchups, results, champion and money raised.
 // Every card comes square, portrait and story size, laid out from the edges
 // in, so all three share one drawing function.
+import { safeSize } from '../qualify.js'
 import { NEWSROOM } from '../../config.js'
 import { apCount, apDate, apDateTime, apTime, fmtMoney } from '../format.js'
 import { sprintParts, sprintTitle, sprintWhen } from '../sprints.js'
@@ -161,7 +162,7 @@ function leaderboard({ ranked, round, final }, o) {
         tone: 'light',
         kicker: `Open Round · ${final ? 'final standings' : 'leaderboard'}`,
         title: final ? `The top ${Math.min(10, ranked.length)}` : 'Top 10 right now',
-        sub: [left && left !== 'Voting has closed' ? `${left} to vote` : null, `Top ${o.bracketSize} make the bracket`].filter(Boolean).join(' · '),
+        sub: [left && left !== 'Voting has closed' ? `${left} to vote` : null, `Top ${o.safeSize} make the bracket`].filter(Boolean).join(' · '),
       })
       const bottom = footer(ctx, W, H, o, { tone: 'light', urlLead: final ? 'Follow along at' : 'Vote at' })
       // Ten rows in a square are too thin to read in a feed: two columns of
@@ -883,6 +884,8 @@ export function buildCards(s) {
     year: s.contest.year,
     contestName: s.contest.name || `Cutest Pet in ${NEWSROOM.region}`,
     bracketSize: s.bracketSize,
+    lastChanceOn: Boolean(s.contest.last_chance_enabled),
+    safeSize: safeSize(s.bracketSize, Boolean(s.contest.last_chance_enabled)),
     now: s.now,
     shelterCents: s.stats?.shelter_cents || 0,
     // The shelters by name, for every card's money line.

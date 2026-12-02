@@ -1,3 +1,4 @@
+import { safeSize } from '../lib/qualify.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchEntries, fetchLastChance, fetchMatchups, fetchPacks, fetchRounds, fetchShelters, fetchSprints, fetchSprintStandings, fetchStats, fetchTotalsByRound } from '../lib/api.js'
 import { finaleState } from '../lib/finale.js'
@@ -64,7 +65,7 @@ function liveScene(contest, d) {
   if (r1 && (r1.status === 'open' || (done(r1) && !bracketStarted))) {
     s.openRound = r1
     s.ranked = rankOpenRound(d.entries, d.totals.get(r1.id) || new Map())
-    if (r1.status === 'open') s.bubble = bubbleRows(s.ranked, bracketSize)
+    if (r1.status === 'open') s.bubble = bubbleRows(s.ranked, safeSize(bracketSize, Boolean(contest.last_chance_enabled)))
   }
   const br = currentBracketRound(d.rounds, d.matchups)
   if (br) s.bracket = { round: br, label: roundLabel(br.seq, bracketSize), cards: matchupCards(d.matchups, br, d.totals.get(br.id) || new Map(), byId) }

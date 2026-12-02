@@ -1,3 +1,4 @@
+import { safeSize } from '../lib/qualify.js'
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react'
 import { refreshLive, useLive } from '../lib/live.js'
 import { useClock } from '../lib/hooks.js'
@@ -71,6 +72,9 @@ export function ContestProvider({ children }) {
       error: contestsRes.error,
       contest,
       bracketSize: contest?.bracket_size || 16,
+      // With Last Chance on, one place fewer qualifies outright (lib/qualify.js).
+      lastChanceOn: Boolean(contest?.last_chance_enabled),
+      safeSize: safeSize(contest?.bracket_size || 16, Boolean(contest?.last_chance_enabled)),
       rounds,
       roundsLoaded: !id || roundsRes.data !== undefined,
       roundsError: roundsRes.data === undefined ? roundsRes.error : null,
