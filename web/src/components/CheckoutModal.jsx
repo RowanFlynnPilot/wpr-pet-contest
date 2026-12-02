@@ -112,9 +112,9 @@ export default function CheckoutModal({ entry, round, onClose, initialPack = nul
   const impact = useMemo(
     () =>
       totals.data && pack
-        ? packImpact({ entry, votes: packVotes, round, totals: totals.data, entries, matchups, byId, lastChance: c.lastChance, bracketSize: c.bracketSize })
+        ? packImpact({ entry, votes: packVotes, round, totals: totals.data, entries, matchups, byId, lastChance: c.lastChance, bracketSize: c.safeSize })
         : null,
-    [totals.data, pack, packVotes, entry, round, entries, matchups, byId, c.lastChance, c.bracketSize],
+    [totals.data, pack, packVotes, entry, round, entries, matchups, byId, c.lastChance, c.safeSize],
   )
   // The deadline is when payment must complete. Past it, nobody is offered a
   // Pay button: the server would refund the votes anyway.

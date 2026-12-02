@@ -8,6 +8,7 @@
 // contest's own: a vote pack is never a donation, totals reset every round,
 // nothing invents urgency. Readers' choice programs hand nominees exactly
 // this kind of kit; owners sharing their own pet is what sells votes.
+import { qualifyLine } from './qualify.js'
 import { NEWSROOM } from '../config.js'
 import { clubLabel } from './milestones.js'
 import { period } from './format.js'
@@ -25,7 +26,7 @@ function shelterLine(split, short = false, who = 'local animal shelters') {
 
 // o: {
 //   stage:   'before' | 'open' | 'lastchance' | 'qualified' | 'matchup' | 'unseeded' | 'out' | 'champion'
-//   name, contest, url, split, bracketSize,
+//   name, contest, url, split, bracketSize, lastChanceOn,
 //   closes, opens   (AP phrases, e.g. "Friday, Nov. 27 at 8 p.m.")
 //   round, opponent (for a matchup, or the round a pet went out in)
 //   club            (highest milestone club, or null)
@@ -79,8 +80,8 @@ export function ownerPosts(o) {
       break
     default:
       // The Open Round, or any round this pet is in without a matchup yet.
-      facebook = `Vote for ${name} in ${contest}! The top ${o.bracketSize} make the bracket, and voting closes ${period(o.closes)} ${share} ${url}`
-      instagram = `${name} is in the running for ${contest} 🐾 The top ${o.bracketSize} make the bracket, and voting closes ${period(o.closes)} ${share} Link in bio. ${TAGS}`
+      facebook = `Vote for ${name} in ${contest}! ${qualifyLine(o.bracketSize, o.lastChanceOn)}. Voting closes ${period(o.closes)} ${share} ${url}`
+      instagram = `${name} is in the running for ${contest} 🐾 ${qualifyLine(o.bracketSize, o.lastChanceOn)}. Voting closes ${period(o.closes)} ${share} Link in bio. ${TAGS}`
       text = `Would you vote for ${name}? It's ${contest}, and ${shareShort}. Voting closes ${period(o.closes)} ${url}`
   }
   return { facebook, instagram, text }

@@ -1,3 +1,4 @@
+import { poolPlaces } from '../lib/qualify.js'
 import { apDate, fmtMoney, roundLength } from '../lib/format.js'
 import { cheapestPerVote } from '../lib/packs.js'
 import { roundLabel } from '../lib/rounds.js'
@@ -8,7 +9,7 @@ import { Refresh } from './Icons.jsx'
 // read them, and the rest came to vote. One line, the reset rule kept, and
 // the rules a tap away.
 export default function HowItWorks({ compact = false }) {
-  const { contest, bracketSize, packs } = useContest()
+  const { contest, bracketSize, packs, lastChanceOn, safeSize } = useContest()
   const from = packs.length ? Math.min(...packs.map((p) => p.cents)) : null
   const low = cheapestPerVote(packs)
   const hours = contest?.bracket_round_hours || 48
@@ -19,8 +20,8 @@ export default function HowItWorks({ compact = false }) {
         <p>
           <Refresh size={18} />
           <span>
-            <strong>How it works:</strong> {from != null ? `vote packs from ${fmtMoney(from)}` : 'vote packs'}, the top {bracketSize} make the
-            bracket, and <strong>every round starts at zero</strong>.{' '}
+            <strong>How it works:</strong> {from != null ? `vote packs from ${fmtMoney(from)}` : 'vote packs'}, the top {safeSize} make the
+            bracket{lastChanceOn ? `, ${poolPlaces(bracketSize)} go to Last Chance` : ''}, and <strong>every round starts at zero</strong>.{' '}
             <a href="#/rules">The rules</a>
           </span>
         </p>
@@ -48,8 +49,8 @@ export default function HowItWorks({ compact = false }) {
           <p>
             Every pet competes at once.{' '}
             {from != null ? `Vote packs start at ${fmtMoney(from)}, as low as ${low} a vote in bulk.` : 'Buy vote packs for your favorites.'}
-            {contest?.free_vote_enabled && ' Everyone also gets one free vote a day.'} The top {bracketSize} make the bracket, seeded by their
-            votes.
+            {contest?.free_vote_enabled && ' Everyone also gets one free vote a day.'} The top {safeSize} make the bracket, seeded by their
+            votes{lastChanceOn ? `, and ${poolPlaces(bracketSize)} go to Last Chance for the last spot` : ''}.
           </p>
         </li>
         <li className="step">

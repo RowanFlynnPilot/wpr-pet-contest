@@ -1,3 +1,4 @@
+import { bracketNote, inPoolRange } from '../lib/qualify.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NEWSROOM } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
@@ -174,6 +175,7 @@ function OwnerPosts({ entry, c, standing: state, byId, club }) {
     split: c.contest?.beneficiary_split_pct,
     who: shelterWho(c.shelters),
     bracketSize: c.bracketSize,
+    lastChanceOn: c.lastChanceOn,
     closes: closesAt ? apDateTime(closesAt) : 'soon',
     opens: r1?.opens_at ? apDateTime(r1.opens_at) : 'soon',
     round: state?.label,
@@ -319,12 +321,14 @@ function OpenRoundPanel({ c, entry, entries }) {
   const up = useMemo(() => (known ? climbers(entries, totals, recent).get(entry.id) || 0 : 0), [known, entries, totals, recent, entry.id])
   const votes = totals.get(entry.id)?.votes || 0
   const free = totals.get(entry.id)?.free || 0
-  const line = known ? cutline(ranked, entry.id, c.bracketSize) : null
+  const line = known ? cutline(ranked, entry.id, c.safeSize) : null
   const label = roundLabel(c.round.seq, c.bracketSize)
   const voting = c.phase === 'voting'
   let note = 'Live totals are still loading. Voting works either way.'
   if (line?.qualifying) note = line.margin != null ? `The first pet out needs ${plural(line.margin, 'vote')} to pass ${entry.pet_name}.` : ''
-  else if (line) note = `${plural(line.needed, 'vote')} to crack the top ${c.bracketSize}.`
+  else if (line && inPoolRange(line.rank, c.bracketSize, c.lastChanceOn))
+    note = `${plural(line.needed, 'vote')} to crack the top ${c.safeSize}. At No. ${line.rank}, ${entry.pet_name} would go to Last Chance.`
+  else if (line) note = `${plural(line.needed, 'vote')} to crack the top ${c.safeSize}.`
   else if (known) note = ''
   return (
     <>
@@ -334,8 +338,8 @@ function OpenRoundPanel({ c, entry, entries }) {
         clock={<GameClock to={c.round.closes_at} done="Final count" />}
         lamp={
           line && (
-            <Lamp on={line.qualifying} sr={line.qualifying ? `In the top ${c.bracketSize}.` : `Below the top ${c.bracketSize}.`}>
-              Top {c.bracketSize}
+            <Lamp on={line.qualifying} sr={line.qualifying ? `In the top ${c.safeSize}.` : `Below the top ${c.safeSize}.`}>
+              Top {c.safeSize}
             </Lamp>
           )
         }
@@ -361,7 +365,7 @@ function OpenRoundPanel({ c, entry, entries }) {
         <p className="sb-note">
           {note}{' '}
           {voting
-            ? `The top ${c.bracketSize} make the bracket, where every total starts over.`
+            ? bracketNote(c.bracketSize, c.lastChanceOn)
             : 'Results are finalized shortly after the deadline.'}
         </p>
       </Scoreboard>

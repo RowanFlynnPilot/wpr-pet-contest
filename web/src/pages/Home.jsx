@@ -1,3 +1,4 @@
+import { bracketNote, poolPlaces, qualifyLine } from '../lib/qualify.js'
 import { useMemo } from 'react'
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
@@ -153,9 +154,9 @@ function OpenBoard({ c, entries, totals }) {
   const ranked = useMemo(() => rankOpenRound(entries, totals), [entries, totals])
   const label = roundLabel(c.round.seq, c.bracketSize)
   const voting = c.phase === 'voting'
-  const firstOut = ranked[c.bracketSize]
-  const lastIn = ranked[c.bracketSize - 1]
-  const cut = firstOut ? cutline(ranked, firstOut.entry.id, c.bracketSize) : null
+  const firstOut = ranked[c.safeSize]
+  const lastIn = ranked[c.safeSize - 1]
+  const cut = firstOut ? cutline(ranked, firstOut.entry.id, c.safeSize) : null
   return (
     <Scoreboard
       label={label}
@@ -190,11 +191,11 @@ function OpenBoard({ c, entries, totals }) {
       </ol>
       <p className="sb-note">
         {cut && lastIn
-          ? `At the cut, ${firstOut.entry.pet_name} needs ${plural(cut.needed)} to pass ${lastIn.entry.pet_name} for the last spot in the top ${c.bracketSize}. `
+          ? `At the cut, ${firstOut.entry.pet_name} needs ${plural(cut.needed)} to pass ${lastIn.entry.pet_name} for the last spot in the top ${c.safeSize}. `
           : ranked.length === 0
-            ? <span className="sb-note-hold" aria-hidden="true">At the cut, a pet needs a few votes to pass another for the last spot in the top {c.bracketSize}. </span>
+            ? <span className="sb-note-hold" aria-hidden="true">At the cut, a pet needs a few votes to pass another for the last spot in the top {c.safeSize}. </span>
             : ''}
-        {voting ? `The top ${c.bracketSize} make the bracket, where every total starts over.` : 'Results are finalized shortly after the deadline.'}
+        {voting ? bracketNote(c.bracketSize, c.lastChanceOn) : 'Results are finalized shortly after the deadline.'}
       </p>
     </Scoreboard>
   )
@@ -337,7 +338,7 @@ function Arena({ c, entries, byId, totals }) {
         Vote for the <em>cutest</em> pet in {NEWSROOM.region}
       </>
     )
-    lede = `Every pet is in the running. The top ${bracketSize} when the ${label} closes make the bracket, seeded by votes.`
+    lede = `Every pet is in the running. ${qualifyLine(bracketSize, c.lastChanceOn, { when: `when the ${label} closes` })}${c.lastChanceOn ? '.' : ', seeded by votes.'}`
     actions =
       phase === 'voting' ? (
         <>
@@ -458,15 +459,15 @@ function OpenRoundPreview({ c, entries, byId, totals }) {
     <section className="section" aria-labelledby="lb-title">
       <div className="section-head">
         <div>
-          <h2 id="lb-title">{lc ? 'Who gets the last spot' : <>Who&rsquo;s in the top {c.bracketSize}</>}</h2>
-          <p className="section-count">{lc ? `The top ${c.bracketSize - 1} are in; Last Chance below the line` : 'Live, with the cut line marked'}</p>
+          <h2 id="lb-title">{lc ? 'Who gets the last spot' : <>Who&rsquo;s in the top {c.safeSize}</>}</h2>
+          <p className="section-count">{lc ? `The top ${c.bracketSize - 1} are in; Last Chance below the line` : c.lastChanceOn ? `Live, with the cut line marked; ${poolPlaces(c.bracketSize)} go to Last Chance` : 'Live, with the cut line marked'}</p>
         </div>
         <a className="more" href="#/gallery">
           All {fmtInt(entries.length)} pets <Arrow size={14} />
         </a>
       </div>
       <div className="split">
-        <Leaderboard ranked={ranked} cut={lc ? c.bracketSize - 1 : c.bracketSize} bubble climb={lc ? null : climb} pool={lc?.pool} />
+        <Leaderboard ranked={ranked} cut={lc ? c.bracketSize - 1 : c.safeSize} bubble climb={lc ? null : climb} pool={lc?.pool} />
         <div className="stack">
           <ActivityTicker roundId={c.round.id} byId={byId} />
           <PackCard c={c} />

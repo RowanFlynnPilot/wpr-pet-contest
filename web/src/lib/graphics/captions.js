@@ -9,6 +9,7 @@
 //     Instagram, where they are not; a few local hashtags on Instagram only.
 // And the contest's own: vote packs are never donations, totals reset every
 // round, nothing names an owner, nothing invents urgency.
+import { poolPlaces, qualifyLine } from '../qualify.js'
 import { NEWSROOM } from '../../config.js'
 import { apCount, apDate, apDateTime, apTime, fmtInt, fmtMoney, period, plural } from '../format.js'
 import { sprintTitle, sprintWhen } from '../sprints.js'
@@ -163,19 +164,19 @@ const WRITERS = {
     }
     return {
       hook: `${petName(top)} leads the Open Round with ${plural(top.votes, 'vote')}.`,
-      body: `The top ${o.bracketSize} when voting closes ${apDateTime(round.closes_at)} make the bracket. Totals reset every round, so the bracket is anyone's.`,
+      body: `${qualifyLine(o.bracketSize, o.lastChanceOn, { when: `when voting closes ${apDateTime(round.closes_at)}` })}. Totals reset every round, so the bracket is anyone's.`,
       cta: 'Vote for your favorite:',
       path: 'gallery',
     }
   },
 
-  bubble({ rows, cut, round }) {
+  bubble({ rows, cut, round, o }) {
     const out = rows.find((r) => !r.inside)
     const lastIn = [...rows].reverse().find((r) => r.inside)
     if (!out) return null
     return {
       hook: `${petName(out)} is ${out.note}.`,
-      body: `The top ${cut} when the Open Round closes ${apDateTime(round.closes_at)} make the bracket.${lastIn ? ` ${petName(lastIn)} holds the last spot for now.` : ''}`,
+      body: `The top ${cut} when the Open Round closes ${apDateTime(round.closes_at)} make the bracket${o?.lastChanceOn ? `, and ${poolPlaces(o.bracketSize)} go to Last Chance for the last spot` : ''}.${lastIn ? ` ${petName(lastIn)} holds the last spot for now.` : ''}`,
       cta: 'Pick who gets in:',
       path: 'gallery',
     }

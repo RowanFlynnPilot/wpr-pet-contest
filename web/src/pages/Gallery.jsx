@@ -1,3 +1,4 @@
+import { qualifyLine } from '../lib/qualify.js'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
@@ -143,7 +144,7 @@ export default function Gallery() {
   const cols = four ? 4 : three ? 3 : 2
   const sponsorAfter = (featureLeader ? cols - 1 : cols) - 1
   const sponsor = showsSlot(SPONSORS.gallery) ? <Sponsor sponsor={SPONSORS.gallery} slot="gallery" full /> : null
-  const cut = c.bracketSize
+  const cut = c.safeSize
   const currentLabel = c.round ? roundLabel(c.round.seq, c.bracketSize) : null
 
   function cardProps(e) {
@@ -202,12 +203,12 @@ export default function Gallery() {
           </p>
           {openLive && (
             <p className="dek">
-              The top {cut} when the {currentLabel} closes make the bracket. Totals reset every round.
+              {qualifyLine(c.bracketSize, c.lastChanceOn, { when: `when the ${currentLabel} closes` })}. Totals reset every round.
             </p>
           )}
           {inBracket && (
             <p className="dek">
-              {cut} pets made the bracket. <a href="#/bracket">See the matchups</a>.
+              {c.bracketSize} pets made the bracket. <a href="#/bracket">See the matchups</a>.
             </p>
           )}
         </div>
