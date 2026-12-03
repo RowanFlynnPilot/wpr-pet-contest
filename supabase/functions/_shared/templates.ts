@@ -233,7 +233,7 @@ export function render(row: QueueRow, links: Links): Message {
         `The Open Round closes tonight${closes ? `, ${closes}` : ""}. As of this morning, ${standingLine(row)}`,
         `A vote counts if its payment goes through by the deadline. A payment already in progress gets a two-minute grace period, and anything later is refunded automatically, so tell people not to wait for the last minute.`,
         ...(goal ? [goal] : []),
-        `An editor finalizes the results shortly after the close, and we'll email you tonight with how ${pet} did.`,
+        `An editor finalizes the results after voting ends, and we'll email you with how ${pet} did.`,
       ], { label: `Share ${pet}'s page`, url: shareUrl }, [stopLine]);
     }
 
