@@ -223,8 +223,8 @@ Preview: Payments have to go through by 8 p.m. Results come shortly after.
 > in progress gets a two-minute grace, and anything later is refunded
 > automatically, so tell people not to wait for the last minute.
 >
-> An editor finalizes the results shortly after the close, and we'll email you
-> tonight with how {pet} did.
+> An editor finalizes the results after voting ends, and we'll email you with
+> how {pet} did.
 >
 > [Share {pet}'s page] -> {share_link}
 

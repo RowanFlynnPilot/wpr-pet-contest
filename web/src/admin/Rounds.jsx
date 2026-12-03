@@ -139,7 +139,12 @@ export default function Rounds() {
     })
 
   function startOpen(r) {
-    setClosesAt(toLocalInput(r.closes_at))
+    // A bracket round's scheduled close is the minute the last round was closed
+    // plus the round length (8:12 p.m., say). Offer the top of that hour: the
+    // published deadlines are on the hour.
+    const at = new Date(r.closes_at)
+    if (r.kind === 'bracket') at.setMinutes(0, 0, 0)
+    setClosesAt(toLocalInput(at.toISOString()))
     setAction({ kind: 'open', round: r })
   }
 
