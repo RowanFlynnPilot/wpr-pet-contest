@@ -1,4 +1,4 @@
-import { poolPlaces, qualifyLine } from '../lib/qualify.js'
+import { ordinal, poolPlaces, qualifyLine } from '../lib/qualify.js'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
@@ -8,12 +8,12 @@ import { Heart, Search } from '../components/Icons.jsx'
 import { useBracket, useContestTotals, useEntries, useMomentum, useRoundTotals } from '../lib/data.js'
 import { entryStates } from '../lib/bracketState.js'
 import { useFavorites } from '../lib/favorites.js'
-import { apDate, fmtInt } from '../lib/format.js'
+import { apCount, apDate, apWhen, capFirst, fmtInt } from '../lib/format.js'
 import { useDocumentTitle, useMediaQuery } from '../lib/hooks.js'
 import { climbers, rankOpenRound } from '../lib/rank.js'
 import { milestone } from '../lib/milestones.js'
 import { roundLabel } from '../lib/rounds.js'
-import { canVoteNow } from '../lib/lastChance.js'
+import { canVoteNow, rankPool } from '../lib/lastChance.js'
 
 const PAGE = 48
 // Below this many pets the gallery shows no search, filters or sort.
@@ -46,7 +46,7 @@ function useIncremental(total, resetKey) {
 
 export default function Gallery() {
   const c = useContest()
-  const { entries, loading } = useEntries(c.contest?.id)
+  const { entries, byId, loading } = useEntries(c.contest?.id)
   const round1 = c.rounds.find((r) => r.seq === 1)
   const inBracket = c.rounds.some((r) => r.kind === 'bracket')
   const openLive = !inBracket && round1 && ['voting', 'counting'].includes(c.phase) && c.round?.id === round1.id
@@ -62,6 +62,9 @@ export default function Gallery() {
   const climb = useMemo(() => (openLive ? climbers(entries, r1.totals, recent) : new Map()), [openLive, entries, r1.totals, recent])
   const contestTotals = useContestTotals(c.rounds)
   const rankOf = useMemo(() => new Map(ranked.map((r) => [r.entry.id, r.rank])), [ranked])
+  // Last Chance (lib/lastChance.js): its pool leads the page while it runs,
+  // since those are the only pets a reader can vote for.
+  const pool = useMemo(() => (openLive && c.overtime ? rankPool(c.lastChance, r1.totals, byId) : []), [openLive, c.overtime, c.lastChance, r1.totals, byId])
   const states = useMemo(() => (inBracket ? entryStates(entries, c.rounds, matchups, c.bracketSize) : null), [inBracket, entries, c.rounds, matchups, c.bracketSize])
   // Pets with something to vote on: both sides of a current matchup are in
   // the field. A side that is not was disqualified, and the other walks over.
@@ -154,6 +157,7 @@ export default function Gallery() {
         rank: rankOf.get(e.id),
         // During Last Chance only its pool can be voted for.
         voteRound: c.phase === 'voting' && canVoteNow(c.lastChance, e.id) ? c.round : null,
+        state: c.overtime && c.lastChance?.pool.has(e.id) ? { label: 'Last Chance', alive: true } : undefined,
       }
     }
     if (states) {
@@ -217,6 +221,36 @@ export default function Gallery() {
           )}
         </div>
       </div>
+
+      {pool.length > 0 && (
+        <section className="lc-pool" aria-labelledby="lc-pool-title">
+          <div className="section-head">
+            <div>
+              <h2 id="lc-pool-title">{c.phase === 'voting' ? 'Vote in Last Chance' : 'Last Chance has closed'}</h2>
+              <p className="dek">
+                {c.phase === 'voting'
+                  ? `${capFirst(apCount(pool.length, 'pet'))}, one spot. The most votes when voting closes ${apWhen(c.round.closes_at, c.now, { long: true })} takes the last seed. Their Open Round votes carry over.`
+                  : 'The final count is underway. The bracket is set shortly.'}
+              </p>
+            </div>
+          </div>
+          <div className="grid lc-grid">
+            {pool.map((r, i) => (
+              <PetCard
+                key={r.id}
+                entry={r.entry}
+                eager
+                level={3}
+                votes={r.votes}
+                voteRound={c.phase === 'voting' ? c.round : null}
+                state={{ label: i === 0 ? 'Leading' : ordinal(r.rank), alive: true }}
+                club={milestone(contestTotals.get(r.id)).earned}
+              />
+            ))}
+          </div>
+          <h2 className="lc-rest-title">Every pet</h2>
+        </section>
+      )}
 
       {(loading || entries.length >= FEW_FOR_TOOLS || filtering) && (
         <>
