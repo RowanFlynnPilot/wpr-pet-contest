@@ -154,7 +154,10 @@ export function render(row: QueueRow, links: Links): Message {
   const matchupUrl = row.matchup_id
     ? `${links.shareBase.replace(/\/$/, "")}/m/${row.matchup_id}/?p=${row.entry_id}&via=o`
     : shareUrl;
-  const closes = row.closes_at ? formatWhen(row.closes_at) : null;
+  // An advancement email goes out the moment the last round is closed, when the
+  // next round still carries its automatic close (the minute of closing plus the
+  // round length). Published bracket deadlines are on the hour.
+  const closes = row.closes_at ? formatWhen(row.kind === "advanced" ? onTheHour(row.closes_at) : row.closes_at) : null;
   const raised = dollars(row.raised_cents);
   const stopLine = `These tips come with your entry; stop them here: ${optOutUrl(links, row)}`;
 
@@ -330,12 +333,20 @@ export type BuyerNoteRow = {
   raised_cents: number;
 };
 
+// The top of the hour a time falls in. Central is a whole-hour offset, so UTC minutes do.
+export function onTheHour(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  d.setUTCMinutes(0, 0, 0);
+  return d.toISOString();
+}
+
 // AP style: a sentence or a subject line never starts with a numeral.
 const spelled = (n: number) => ["Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][n - 2] ?? String(n);
 
 export function renderBuyerNote(row: BuyerNoteRow, links: Links, unsubscribe: string): Message {
   const raised = dollars(row.raised_cents);
-  const closes = formatWhen(row.closes_at);
+  const closes = formatWhen(onTheHour(row.closes_at));
   const paras: string[] = [];
   let subject: string;
   let button: { label: string; url: string };

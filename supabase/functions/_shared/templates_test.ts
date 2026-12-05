@@ -288,3 +288,15 @@ Deno.test("the schedule correction gives the new time and the owner's page", () 
   assertStringIncludes(msg.text, "?owner=t0ken");
   assert(!msg.text.includes("stop them here"), "about the entry itself: no tips opt-out line");
 });
+
+Deno.test("advancement and plays-again emails quote the deadline on the hour", () => {
+  // Closed at 8:12 p.m. Central: the next round's automatic close is 8:12 four days on.
+  const late = "2026-12-10T02:12:41Z";
+  const owner = render({ ...base, kind: "advanced", round_name: "Sweet 16", opponent_name: "Luna", closes_at: late }, LINKS);
+  assertStringIncludes(owner.text, `Voting closes ${formatWhen("2026-12-10T02:00:00Z")}`);
+  assert(!owner.text.includes("8:12"));
+  const buyer = renderBuyerNote({ email: "fan@example.com", contest_name: "C", round_name: "Sweet 16", closes_at: late, is_final: false, raised_cents: 0, playing: [{ entry_id: "x", pet: "Biscuit", opponent: "Luna" }], ended: [], champion: [] }, LINKS, "https://u/1");
+  assertStringIncludes(buyer.text, `voting closes ${formatWhen("2026-12-10T02:00:00Z")}`);
+  // A time already on the hour is untouched, and other emails keep the exact time.
+  assertStringIncludes(render({ ...base, kind: "advanced", round_name: "Sweet 16", closes_at: "2026-12-10T02:00:00Z" }, LINKS).text, formatWhen("2026-12-10T02:00:00Z"));
+});
