@@ -226,7 +226,7 @@ describe('the newsletter block, new moments', () => {
     const rows = [1, 2, 3, 4, 5].map((i) => ({ rank: i, entry: pet(i), votes: 200 - i * 10 }))
     const html = build({ phase: 'voting', round: { ...round, closes_at: round.overtime_closes_at, mainClosesAt: round.closes_at }, leaders: [], lastChance: { rows } })
     expect(html).toContain('Pet 1 leads Last Chance')
-    expect(html).toContain('five pets just below the line')
+    expect(html).toContain('Five pets just below the line')
     expect(html).toContain('Vote in Last Chance')
     expect(html).toContain('seed 16')
   })

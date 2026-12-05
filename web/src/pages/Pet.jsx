@@ -24,7 +24,7 @@ import { track } from '../lib/analytics.js'
 import { fetchEntry } from '../lib/api.js'
 import { entryStates } from '../lib/bracketState.js'
 import { useBracket, useContestTotals, useEntries, useMomentum, useRoundTotals } from '../lib/data.js'
-import { apCount, apDate, apDateTime, apWhen, fmtInt, fmtMoney, plural, shelterWho } from '../lib/format.js'
+import { apCount, apDate, apDateTime, apWhen, capFirst, fmtInt, fmtMoney, plural, shelterWho } from '../lib/format.js'
 import { useDocumentTitle } from '../lib/hooks.js'
 import { useLive } from '../lib/live.js'
 import { cheapestPerVote } from '../lib/packs.js'
@@ -393,7 +393,7 @@ function LastChancePanel({ c, entry, byId }) {
             ? `${entry.pet_name} finished No. ${place} and is in the bracket. `
             : `Voting has closed for ${entry.pet_name}. `}
           {voting
-            ? `${apCount(lc.size, 'pet')} just below the line have until ${apWhen(c.round.closes_at, c.now, { long: true })} to win the last spot in Last Chance.`
+            ? `${capFirst(apCount(lc.size, 'pet'))} just below the line have until ${apWhen(c.round.closes_at, c.now, { long: true })} to win the last spot in Last Chance.`
             : 'The bracket is set shortly after Last Chance ends.'}
         </p>
       </Scoreboard>

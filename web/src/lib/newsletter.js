@@ -13,7 +13,7 @@
 
 import { NEWSROOM } from '../config.js'
 import { windowTitle } from './bonus.js'
-import { andList, apCount, apDate, apDateTime, apTime, fmtInt, fmtMoney, period, plural } from './format.js'
+import { andList, apCount, apDate, apDateTime, apTime, capFirst, fmtInt, fmtMoney, period, plural } from './format.js'
 import { roundLabel } from './rounds.js'
 import { sprintTitle, sprintWhen } from './sprints.js'
 
@@ -327,7 +327,7 @@ function openRound({ contest, round, leaders = [], lastChance = null }, ctx, cou
       body: esc(
         counting
           ? `The final count is underway, and the ${next} is announced shortly. These standings are unofficial.`
-          : `The top ${contest.bracket_size - 1} are in. ${apCount(pool.length, 'pet')} just below the line race for the last spot until ${period(apDateTime(round.closes_at))} Open Round votes carry over, and the most votes takes seed ${contest.bracket_size}.`,
+          : `The top ${contest.bracket_size - 1} are in. ${capFirst(apCount(pool.length, 'pet'))} just below the line race for the last spot until ${period(apDateTime(round.closes_at))} Open Round votes carry over, and the most votes takes seed ${contest.bracket_size}.`,
       ),
       visual: pool.length ? leaderboard(pool, ctx) : '',
       cta: counting ? ['See the standings', ''] : ['Vote in Last Chance', ''],
