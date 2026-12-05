@@ -1,4 +1,4 @@
-import { qualifyLine } from '../lib/qualify.js'
+import { poolPlaces, qualifyLine } from '../lib/qualify.js'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
@@ -181,7 +181,9 @@ export default function Gallery() {
       : c.phase === 'submissions_closed'
         ? 'The field is set'
         : openLive
-          ? `${currentLabel}: vote for your favorite`
+          ? c.overtime
+            ? 'Last Chance: one spot left in the bracket'
+            : `${currentLabel}: vote for your favorite`
           : inBracket
             ? 'Every pet in the contest'
             : 'The pets'
@@ -203,7 +205,9 @@ export default function Gallery() {
           </p>
           {openLive && (
             <p className="dek">
-              {qualifyLine(c.bracketSize, c.lastChanceOn, { when: `when the ${currentLabel} closes` })}. Totals reset every round.
+              {c.overtime
+                ? `The top ${cut} are in the bracket. The pets that finished ${poolPlaces(c.bracketSize)} are in Last Chance for the last spot; voting has closed for every other pet.`
+                : `${qualifyLine(c.bracketSize, c.lastChanceOn, { when: `when the ${currentLabel} closes` })}. Totals reset every round.`}
             </p>
           )}
           {inBracket && (
@@ -290,7 +294,7 @@ export default function Gallery() {
           </span>
           <span>
             <i style={{ background: 'var(--teal-ink)' }} />
-            In the top {cut}: on track for the bracket
+            In the top {cut}: {c.overtime ? 'in the bracket' : 'on track for the bracket'}
           </span>
         </p>
       )}

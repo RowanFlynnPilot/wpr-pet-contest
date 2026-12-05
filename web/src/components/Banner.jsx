@@ -5,7 +5,8 @@ import { useContest } from './ContestContext.jsx'
 
 // One line for the banner: what the contest is doing right now.
 function status(c) {
-  const round = c.round ? roundLabel(c.round.seq, c.bracketSize) : null
+  // Last Chance is the Open Round's overtime (lib/phase.js); readers know it by its own name.
+  const round = c.overtime ? 'Last Chance' : c.round ? roundLabel(c.round.seq, c.bracketSize) : null
   switch (c.phase) {
     case 'coming':
       return `Entries open ${apDate(c.contest.submissions_open_at, { weekday: false })}`

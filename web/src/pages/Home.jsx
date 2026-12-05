@@ -4,7 +4,7 @@ import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
 import { useBracket, useEntries, useMomentum, useRoundTotals } from '../lib/data.js'
 import { useFavorites } from '../lib/favorites.js'
-import { andList, apCount, apNumber, apWhen, fmtInt, fmtMoney, packShareLine } from '../lib/format.js'
+import { andList, apCount, apNumber, apWhen, capFirst, fmtInt, fmtMoney, packShareLine } from '../lib/format.js'
 import EntriesCalendar from '../components/EntriesCalendar.jsx'
 import { cheapestPerVote } from '../lib/packs.js'
 import { useDocumentTitle } from '../lib/hooks.js'
@@ -60,7 +60,7 @@ function Polaroids({ entries }) {
 // not just the board: the newest while entries are open, the leaders while
 // the Open Round runs. One link to the gallery; the faces are decoration.
 const FACES = 9
-function FaceStrip({ entries, totals, entering }) {
+function FaceStrip({ entries, totals, entering, overtime }) {
   const faces = useMemo(() => {
     if (entering) return [...entries].reverse().slice(0, FACES)
     return rankOpenRound(entries, totals || new Map())
@@ -78,7 +78,7 @@ function FaceStrip({ entries, totals, entering }) {
       </span>
       <span className="face-text">
         <span>
-          <strong>{fmtInt(n)} pets</strong> {entering ? 'have entered' : 'in the running'}
+          <strong>{fmtInt(n)} pets</strong> {entering ? 'have entered' : overtime ? 'entered' : 'in the running'}
         </span>
         <span className="face-more">
           See them all <Arrow size={13} />
@@ -361,7 +361,7 @@ function Arena({ c, entries, byId, totals }) {
           <em>Last Chance</em> for the bracket
         </>
       )
-      lede = `The top ${bracketSize - 1} are in. ${apCount(c.lastChance.size, 'pet')} just below the line race for the last spot; their Open Round votes carry over.`
+      lede = `The top ${bracketSize - 1} are in. ${capFirst(apCount(c.lastChance.size, 'pet'))} just below the line race for the last spot; their Open Round votes carry over.`
       board = <LastChanceBoard c={c} byId={byId} totals={totals} />
     }
   } else if (phase === 'voting' || phase === 'counting') {
@@ -393,7 +393,7 @@ function Arena({ c, entries, byId, totals }) {
     <section className="home-arena">
       <div className="wrap home-grid">
         <h1 className="home-title">{title}</h1>
-        {(entering || openRound) && <FaceStrip entries={entries} totals={totals} entering={entering} />}
+        {(entering || openRound) && <FaceStrip entries={entries} totals={totals} entering={entering} overtime={Boolean(c.overtime)} />}
         <div className="home-board">{board}</div>
         <div className="hero-actions home-actions">{actions}</div>
         {lede && <p className="hero-lede home-lede">{lede}</p>}

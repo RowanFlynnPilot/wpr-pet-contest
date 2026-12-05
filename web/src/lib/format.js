@@ -34,6 +34,9 @@ export const plural = (n, one, many = `${one}s`) => `${apNumber(n)} ${n === 1 ? 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 export const apNumber = (n) => (Number.isInteger(n) && n >= 0 && n < 10 ? WORDS[n] : fmtInt(n))
 export const apCount = (n, one, many = `${one}s`) => `${apNumber(n)} ${n === 1 ? one : many}`
+
+// A spelled-out count that opens a sentence: "Five pets".
+export const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 // A bracket round's length as readers say it: "48 hours", "four days".
 export const roundLength = (hours) => (hours >= 72 && hours % 24 === 0 ? apCount(hours / 24, 'day') : `${fmtInt(hours)} hours`)
 

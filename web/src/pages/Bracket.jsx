@@ -51,7 +51,7 @@ export function BracketBoard({ c, byId, projected = null }) {
     <div className="bracket-col" key={col.seq} style={{ '--col': wide ? i : 0 }} role={wide ? undefined : 'tabpanel'} id={`round-panel-${col.seq}`} aria-labelledby={wide ? undefined : `round-tab-${col.seq}`}>
       <div className="bracket-col-head">
         <span>{col.label}</span>
-        <span className="when">{projected && col.seq === 2 ? 'If voting ended now' : when(col, c.phase)}</span>
+        <span className="when">{projected && col.seq === 2 ? (c.overtime ? 'If Last Chance ended now' : 'If voting ended now') : when(col, c.phase)}</span>
       </div>
       <div className="bracket-col-body">
         {wide
@@ -140,6 +140,8 @@ export default function Bracket() {
 
   let dek
   if (c.phase === 'complete') dek = null
+  else if (projecting && c.overtime)
+    dek = `${period(`Seeds 1 to ${c.safeSize} are set. The last seed goes to the Last Chance winner when voting closes ${apDateTime(round1.overtime_closes_at)}`)} Here’s how the bracket would look if Last Chance ended now.`
   else if (projecting) dek = `${period(`The bracket is set when the Open Round closes ${apDateTime(round1.closes_at)}`)} Here’s how it would look if voting ended now.`
   else if (liveBracketRound) dek = `The ${label} is live. Totals started at zero; the pet with more votes at the buzzer moves on. Ties go to the better seed.`
   else if (hasBracket) dek = 'Every head-to-head so far. Totals reset at the start of every round.'
