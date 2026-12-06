@@ -15,7 +15,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(38);
+select plan(40);
 
 -- ---------------------------------------------------------------- fixtures --
 insert into auth.users (id) values
@@ -194,8 +194,8 @@ select ok(
 
 select results_eq(
   $$ select name from our_functions where has_function_privilege('anon', oid, 'EXECUTE') order by 1 $$,
-  $$ values ('is_admin'), ('round_label') $$,
-  'anon can execute only pure, cheap helpers');
+  $$ values ('is_admin'), ('round_label'), ('sponsor_match_cents') $$,
+  'anon can execute only pure, cheap helpers, and the one sum the public counter shows (0042)');
 
 select results_eq(
   $$ select name from our_functions where has_function_privilege('authenticated', oid, 'EXECUTE') order by 1 $$,
@@ -253,6 +253,18 @@ select throws_ok(
   $$ select count(*) from free_voters $$,
   '42501', null,
   'anon cannot read free voters at all');
+-- 0042: a view's functions are checked against the session reading it, so
+-- the counter's match needs anon to hold EXECUTE on the sum. Every column the
+-- front end asks for, read as the public reads it.
+select lives_ok(
+  $$ select contest_id, entries, votes, free_votes, gross_cents, shelter_cents,
+            beneficiary_split_pct, match_cents
+     from contest_stats $$,
+  'anon CAN read every contest_stats column, the sponsor match included');
+select throws_ok(
+  $$ select count(*) from votes $$,
+  '42501', null,
+  'and still cannot read votes: the match reaches anon only as a sum');
 reset role;
 
 
