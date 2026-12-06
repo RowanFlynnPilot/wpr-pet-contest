@@ -90,14 +90,22 @@ export function leaderIds(totals, n = 5) {
 }
 
 // The tightest race in the round, which is the one worth showing: the
-// smallest gap between the two sides, earliest slot on a tie. Matchups with a
-// removed (disqualified) side are skipped.
+// smallest gap between the two sides, earliest slot on a tie. A matchup
+// nobody has voted in is not a race, so one with votes comes first; with no
+// votes anywhere it is the first slot. Matchups with a removed
+// (disqualified) side are skipped.
 export function closestMatchup(matchups, totals, byId) {
   let best = null
   for (const m of matchups) {
     if (!byId.has(m.entry_a_id) || !byId.has(m.entry_b_id)) continue
-    const gap = Math.abs((totals.get(m.entry_a_id)?.votes || 0) - (totals.get(m.entry_b_id)?.votes || 0))
-    if (!best || gap < best.gap || (gap === best.gap && m.slot < best.matchup.slot)) best = { matchup: m, gap }
+    const a = totals.get(m.entry_a_id)?.votes || 0
+    const b = totals.get(m.entry_b_id)?.votes || 0
+    const cand = { matchup: m, gap: Math.abs(a - b), quiet: a + b === 0 }
+    const better =
+      !best ||
+      (best.quiet && !cand.quiet) ||
+      (best.quiet === cand.quiet && (cand.gap < best.gap || (cand.gap === best.gap && m.slot < best.matchup.slot)))
+    if (better) best = cand
   }
   return best?.matchup || null
 }

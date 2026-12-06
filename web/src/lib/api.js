@@ -157,7 +157,8 @@ export function fetchAllBonusWindows() {
 const STATS_COLS = 'contest_id, entries, votes, gross_cents, shelter_cents, beneficiary_split_pct'
 export async function fetchStats(contestId) {
   const run = (cols) => optional(need().from('contest_stats').select(cols).eq('contest_id', contestId).limit(1), null)
-  const data = (await run(`${STATS_COLS}, match_cents`)) ?? (await run(STATS_COLS)) ?? []
+  // free_votes (0019) too: "votes cast" counts every vote, paid or free.
+  const data = (await run(`${STATS_COLS}, free_votes, match_cents`)) ?? (await run(`${STATS_COLS}, free_votes`)) ?? (await run(STATS_COLS)) ?? []
   return data[0] || null
 }
 

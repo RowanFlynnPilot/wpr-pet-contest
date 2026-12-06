@@ -107,7 +107,7 @@ export default function RaisedCounter() {
             <b>{fmtInt(stats?.entries ?? 0)}</b> pets entered
           </span>
           <span>
-            <b>{fmtInt(stats?.votes ?? 0)}</b> votes cast
+            <b>{fmtInt((stats?.votes ?? 0) + (stats?.free_votes ?? 0))}</b> votes cast
           </span>
         </div>
       </div>

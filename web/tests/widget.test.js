@@ -90,6 +90,17 @@ describe('the numbers on the card', () => {
     expect(closestMatchup(matchups, totals, byId).slot).toBe(1)
   })
 
+  it('a matchup nobody has voted in is not the closest race', () => {
+    const byId = new Map(['a', 'b', 'c', 'd'].map((id) => [id, { id }]))
+    const matchups = [
+      { slot: 0, entry_a_id: 'a', entry_b_id: 'b' },
+      { slot: 1, entry_a_id: 'c', entry_b_id: 'd' },
+    ]
+    expect(closestMatchup(matchups, new Map([['c', { votes: 9 }], ['d', { votes: 2 }]]), byId).slot).toBe(1)
+    // No votes anywhere: the first slot.
+    expect(closestMatchup(matchups, new Map(), byId).slot).toBe(0)
+  })
+
   it('says how long is left, briefly', () => {
     const now = Date.parse('2026-10-01T00:00:00Z')
     expect(timeLeft('2026-10-01T00:20:00Z', now)).toBe('20 min left')

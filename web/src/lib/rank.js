@@ -68,9 +68,13 @@ export function matchupStanding(matchup, totals, entriesById) {
 }
 
 // The worse seed is ahead on votes. A tie goes to the better seed, so it is
-// never an upset.
+// never an upset. While a matchup is live it takes UPSET_MIN votes between the
+// two before the lamp lights: one early vote is not an upset. A decided
+// matchup is an upset whatever the count.
+export const UPSET_MIN = 10
 export function isUpset(st) {
   const lead = st.leader === 'a' ? st.a : st.b
   const trail = st.leader === 'a' ? st.b : st.a
-  return !st.tied && lead.seed != null && trail.seed != null && lead.seed > trail.seed
+  if (st.tied || lead.seed == null || trail.seed == null || lead.seed <= trail.seed) return false
+  return Boolean(st.winner) || lead.votes + trail.votes >= UPSET_MIN
 }

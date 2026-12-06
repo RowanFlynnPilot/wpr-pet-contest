@@ -900,6 +900,10 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .matchup { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .matchup.is-live { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal), var(--shadow); }
 .matchup.is-upset { border-color: var(--sun); box-shadow: 0 0 0 1px var(--sun), var(--shadow); }
+/* Cards in a grid row stretch to the tallest (a flagged one has a lamp row):
+   the vote buttons stay on the bottom edge, not floating above a gap. */
+.matchup { display: flex; flex-direction: column; }
+.matchup-foot { margin-top: auto; }
 .matchup-head { display: flex; justify-content: flex-end; padding: 6px 8px 0; }
 .matchup-side { display: grid; grid-template-columns: 22px 40px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; position: relative; }
 .matchup-side + .matchup-side { border-top: 1px dashed var(--rule); }

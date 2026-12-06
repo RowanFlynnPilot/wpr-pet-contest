@@ -261,11 +261,17 @@ function MatchBoard({ c, byId, round }) {
     >
       <FaceOff a={st.a} b={st.b} leading={leading} />
       <p className="sb-note">
-        The closest race:{' '}
-        {gap === 0
-          ? `${lead.entry?.pet_name} and ${trail.entry?.pet_name} are tied.`
-          : `${lead.entry?.pet_name} leads ${trail.entry?.pet_name} by ${plural(gap)}.`}{' '}
-        Totals reset every round.
+        {lead.votes + trail.votes === 0 ? (
+          voting ? `No votes yet in the ${label}. Every matchup starts at zero, so the first vote takes the lead.` : 'Totals reset every round.'
+        ) : (
+          <>
+            The closest race:{' '}
+            {gap === 0
+              ? `${lead.entry?.pet_name} and ${trail.entry?.pet_name} are tied.`
+              : `${lead.entry?.pet_name} leads ${trail.entry?.pet_name} by ${plural(gap)}.`}{' '}
+            Totals reset every round.
+          </>
+        )}
       </p>
     </Scoreboard>
   )
@@ -366,9 +372,12 @@ function Arena({ c, entries, byId, totals }) {
     }
   } else if (phase === 'voting' || phase === 'counting') {
     title = phase === 'voting' ? <>The {label} is on.</> : 'The votes are in.'
+    // The first bracket round's news: who won Last Chance, and whom they drew.
+    const lcWinner = round?.seq === 2 && c.lastChance ? entries.find((e) => e.seed === bracketSize && c.lastChance.pool.has(e.id)) : null
+    const topSeed = lcWinner ? entries.find((e) => e.seed === 1) : null
     lede =
       phase === 'voting'
-        ? 'Head to head, and every matchup started at zero. The pet with more votes when the clock runs out moves on.'
+        ? `${lcWinner && topSeed ? `${lcWinner.pet_name} won Last Chance and meets top seed ${topSeed.pet_name}. ` : ''}Head to head, and every matchup started at zero. The pet with more votes when voting closes ${apWhen(round.closes_at, c.now, { long: true })} moves on.`
         : `Voting for the ${label} has closed. Results are finalized shortly after the deadline.`
     actions = (
       <a className="btn btn-primary btn-lg" href="#/bracket">
