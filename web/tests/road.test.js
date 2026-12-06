@@ -86,6 +86,13 @@ describe('upsets', () => {
     expect(isUpset(st(149, 88))).toBe(false)
   })
 
+  it('takes a real lead while the matchup is live, but any margin once decided', () => {
+    expect(isUpset(st(0, 1))).toBe(false)
+    expect(isUpset(st(4, 5))).toBe(false)
+    expect(isUpset(st(4, 6))).toBe(true)
+    expect(isUpset({ ...st(0, 1), winner: 'dog' })).toBe(true)
+  })
+
   it('never a tie: the better seed holds it', () => {
     expect(isUpset(st(40, 40))).toBe(false)
   })

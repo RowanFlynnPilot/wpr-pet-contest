@@ -32,8 +32,8 @@ export default function Sponsors() {
     c.stats?.entries >= 20
       ? [fmtInt(c.stats.entries), 'local pets entered, each with a family sharing their page']
       : ['Free', 'to enter, so every family with a pet can join in'],
-    c.stats?.votes >= 500
-      ? [fmtInt(c.stats.votes), 'votes cast so far, every one a return visit']
+    (c.stats?.votes ?? 0) + (c.stats?.free_votes ?? 0) >= 500
+      ? [fmtInt(c.stats.votes + (c.stats.free_votes ?? 0)), 'votes cast so far, every one a return visit']
       : [String(c.bracketSize || 16), 'pets in a head-to-head bracket, with a matchup to share every two days'],
     ['2½ weeks', 'from the first entry to the champion'],
     ['0', 'cookies. No consent banner between readers and your brand'],
