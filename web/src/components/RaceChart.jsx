@@ -11,7 +11,9 @@ const dayLong = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, weekday:
 // The race so far in one matchup: each pet's count climbing hour by hour
 // across the round, on the board under the two faces. `a` wears the same
 // colour as the tug bar above it. Leaves itself out until there is a race.
-export default function RaceChart({ round, a, b, now }) {
+// `detail` adds the figures under it: lead changes, the biggest lead, and
+// how long the pet in front has been there.
+export default function RaceChart({ round, a, b, now, detail = false }) {
   const hourly = useRoundHourly(round)
   const from = new Date(round.opens_at).getTime()
   const to = new Date(round.closes_at).getTime()
@@ -99,6 +101,22 @@ export default function RaceChart({ round, a, b, now }) {
         )}
       </div>
       <p className="race-story">{story}</p>
+      {detail && (
+        <dl className="race-stats">
+          <div>
+            <dt>Lead changes</dt>
+            <dd>{fmtInt(changes)}</dd>
+          </div>
+          <div>
+            <dt>Biggest lead</dt>
+            <dd>{race.biggest.lead ? `${race.biggest.side === 'a' ? nameA : nameB} by ${fmtInt(race.biggest.lead)}` : 'None'}</dd>
+          </div>
+          <div>
+            <dt>{done ? 'Ahead for good from' : 'In front since'}</dt>
+            <dd>{ahead && race.since != null ? (changes === 0 ? 'The first vote' : `${dayLong.format(race.since)}, ${apTime(new Date(race.since))}`) : 'Level'}</dd>
+          </div>
+        </dl>
+      )}
     </figure>
   )
 }

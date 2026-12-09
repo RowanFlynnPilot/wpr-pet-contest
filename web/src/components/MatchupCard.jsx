@@ -1,8 +1,12 @@
+import { useState } from 'react'
+import { finalHour, tooClose } from '../lib/finalHour.js'
 import { fmtInt } from '../lib/format.js'
 import { isUpset, matchupStanding } from '../lib/rank.js'
 import { Check } from './Icons.jsx'
 import { Lamp } from './Scoreboard.jsx'
+import { useContest } from './ContestContext.jsx'
 import PetPhoto from './PetPhoto.jsx'
+import RaceModal from './RaceModal.jsx'
 import VoteButton from './VoteButton.jsx'
 
 // A side that names an entry the public cannot see was disqualified or withdrawn (every
@@ -40,6 +44,8 @@ function Side({ side, cls, share, showVotes, seedOverride }) {
 // One head-to-head. `live` adds vote buttons; `projected` draws a pairing
 // that does not exist yet ("if voting ended now").
 export default function MatchupCard({ matchup, totals, byId, round, live = false, projected = null }) {
+  const c = useContest()
+  const [racing, setRacing] = useState(false)
   if (projected) {
     const a = { entry: byId.get(projected.a.id), votes: 0 }
     const b = { entry: byId.get(projected.b.id), votes: 0 }
@@ -66,13 +72,24 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   // The worse seed ahead (or through): the lamp lights on the card.
   const upset = (live || decided) && s.a.entry && s.b.entry && isUpset(s)
   const remaining = s.a.entry || s.b.entry
+  // In the round's final hour, a matchup a few votes apart says so.
+  const close = live && Boolean(finalHour(c)) && tooClose(s)
+  // The race hour by hour, on a card of its own, once there is one to show.
+  const hasRace = (live || decided) && s.a.entry && s.b.entry && round?.opens_at && total > 0
   return (
-    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}`} role="group" aria-label={names}>
-      {upset && (
+    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}`} role="group" aria-label={names}>
+      {(upset || close) && (
         <div className="matchup-head">
-          <Lamp on sr={decided ? 'Upset: the lower seed won.' : 'Upset: the lower seed leads.'}>
-            {decided ? 'Upset' : 'Upset alert'}
-          </Lamp>
+          {close && (
+            <Lamp on sr="Too close to call: a few votes apart in the final hour.">
+              Too close to call
+            </Lamp>
+          )}
+          {upset && (
+            <Lamp on sr={decided ? 'Upset: the lower seed won.' : 'Upset: the lower seed leads.'}>
+              {decided ? 'Upset' : 'Upset alert'}
+            </Lamp>
+          )}
         </div>
       )}
       <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} />
@@ -82,6 +99,13 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
           {remaining.pet_name} advances: its opponent is out of the contest.
         </p>
       )}
+      {hasRace && (
+        <button type="button" className="matchup-race" onClick={() => setRacing(true)}>
+          {decided ? 'How it was won' : 'The race so far'}
+          <span className="sr-only">: {names}</span>
+        </button>
+      )}
+      {racing && <RaceModal st={s} round={round} live={live} onClose={() => setRacing(false)} />}
       {live && s.a.entry && s.b.entry && (
         <div className="matchup-foot">
           <VoteButton entry={s.a.entry} round={round} className="btn btn-ghost btn-sm">

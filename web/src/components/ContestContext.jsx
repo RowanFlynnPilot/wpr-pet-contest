@@ -51,7 +51,8 @@ export function ContestProvider({ children }) {
   const boundaries = [
     ms(contest?.submissions_open_at),
     ms(contest?.submissions_close_at),
-    ...(roundsRes.data || []).map((r) => ms(r.closes_at)),
+    // Each close, and the start of its final hour (lib/finalHour.js).
+    ...(roundsRes.data || []).flatMap((r) => [ms(r.closes_at), ms(r.closes_at) - 3600e3]),
     ...(windowsRes.data || []).filter((w) => w.contest_id === id).flatMap((w) => [ms(w.starts_at), ms(w.ends_at)]),
     ...(matchesRes.data || []).filter((m) => m.contest_id === id).flatMap((m) => [ms(m.starts_at), ms(m.ends_at)]),
     ...(sprintsRes.data || []).flatMap((s) => [ms(s.starts_at), ms(s.ends_at), ms(s.ends_at) + 12 * 3600e3, ms(s.starts_at) - 48 * 3600e3]),

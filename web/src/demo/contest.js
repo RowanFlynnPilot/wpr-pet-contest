@@ -106,6 +106,8 @@ export function query(rows, params) {
 // fit?), and the toys' memory for as long as it lives.
 export function createMock({ phase = 'open', scale = 1, region = 'Marathon County', towns = TOWNS, photos = 'svg', dataset = 'demo' } = {}) {
   let current = PHASES.includes(phase) ? phase : 'open'
+  // Minutes until the live bracket round closes, to see the final hour (dev only).
+  let closing = 0
   let data = DATASETS.includes(dataset) ? dataset : 'demo'
   const townList = towns && towns.length ? towns : TOWNS
   // 'jpg': the sample photos in public/sample-pets; 'svg': the drawn faces.
@@ -206,7 +208,7 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
         const open = current === 'bracket' && seq === lastSeq
         const r = {
           id: id('r1', seq), contest_id: contest.id, seq, kind: 'bracket', status: open ? 'open' : 'resolved',
-          opens_at: iso(now - (lastSeq - seq + 1) * 2 * DAY), closes_at: iso(open ? now + 20 * HOUR : now - (lastSeq - seq) * 2 * DAY),
+          opens_at: iso(now - (lastSeq - seq + 1) * 2 * DAY), closes_at: iso(open ? now + (closing ? closing * 60e3 : 20 * HOUR) : now - (lastSeq - seq) * 2 * DAY),
           resolved_at: open ? null : iso(now - (lastSeq - seq) * 2 * DAY + 600e3),
         }
         rounds.push(r)
@@ -426,6 +428,10 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
     setPhase(next) {
       if (PHASES.includes(next)) current = next
       return current
+    },
+    setClosing(minutes) {
+      closing = Math.max(0, Number(minutes) || 0)
+      return closing
     },
     get dataset() {
       return data

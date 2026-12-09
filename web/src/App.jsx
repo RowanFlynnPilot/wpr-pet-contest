@@ -9,6 +9,7 @@ import Masthead from './components/Masthead.jsx'
 import Banner from './components/Banner.jsx'
 import Nav from './components/Nav.jsx'
 import BonusBar from './components/BonusBar.jsx'
+import FinalHourBar from './components/FinalHourBar.jsx'
 import Footer from './components/Footer.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Home from './pages/Home.jsx'
@@ -104,6 +105,7 @@ function Shell({ route }) {
         <div className="shell-wait" aria-busy="true" />
       ) : (
         <>
+          <FinalHourBar />
           <BonusBar />
           <ReminderNotice />
           {payment && (

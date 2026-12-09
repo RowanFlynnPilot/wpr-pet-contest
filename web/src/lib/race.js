@@ -39,14 +39,30 @@ export function raceSeries(hourly, aId, bId, { from, to, now, aVotes = null, bVo
   if (points.length < 3 || fin.a + fin.b === 0) return null
 
   // A lead change: the pet in front is not the pet that was last in front.
+  // `since` is when the pet now in front last took the lead; `biggest` the
+  // widest margin either pet has had.
   let changes = 0
   let front = 0
+  let since = null
+  let biggest = { side: null, lead: 0 }
   for (const p of points) {
     const s = Math.sign(p.a - p.b)
-    if (s && front && s !== front) changes += 1
+    if (s && s !== front) {
+      if (front) changes += 1
+      since = p.t
+    }
     if (s) front = s
+    if (Math.abs(p.a - p.b) > biggest.lead) biggest = { side: s > 0 ? 'a' : 'b', lead: Math.abs(p.a - p.b) }
   }
-  return { points, max: Math.max(...points.map((p) => Math.max(p.a, p.b)), 1), changes, end }
+  return {
+    points,
+    max: Math.max(...points.map((p) => Math.max(p.a, p.b)), 1),
+    changes,
+    end,
+    front: front > 0 ? 'a' : front < 0 ? 'b' : null,
+    since,
+    biggest,
+  }
 }
 
 // The hours at which a new day starts in the newsroom's time zone, inside
