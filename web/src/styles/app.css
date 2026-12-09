@@ -745,6 +745,17 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 @media (max-width: 420px) { .race-stats { grid-template-columns: 1fr; } .race-stats > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .race-stats dd { margin: 0; text-align: right; } }
 @media (prefers-reduced-motion: reduce) { .final-dot { animation: none; } }
 
+/* The lead changing hands while the reader watches (lib/leadChange.js). */
+.matchup.lead-changed { border-color: var(--sun); animation: lead-flash 1.5s var(--ease) 2; }
+@keyframes lead-flash { 0%, 100% { box-shadow: 0 0 0 1px var(--sun), var(--shadow); } 45% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--sun) 55%, transparent), var(--shadow); } }
+.sb-flip {
+  display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 10px; padding: 6px 10px; border-radius: 8px;
+  background: var(--sun); color: var(--on-accent); font-size: 14px; font-weight: 600; text-align: center; animation: flip-in 380ms var(--ease) both;
+}
+.sb-flip b { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+@keyframes flip-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .matchup.lead-changed, .sb-flip { animation: none; } }
+
 /* The race so far: both counts climbing across the round, under the tug. */
 .race { margin: 14px 0 0; }
 .race-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12.5px; color: var(--board-text); }
