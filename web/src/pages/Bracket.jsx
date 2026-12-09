@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
 import MatchupCard from '../components/MatchupCard.jsx'
+import { ReplayButton, ResultsCard } from '../components/ResultsReveal.jsx'
 import Sponsor, { showsSlot } from '../components/Sponsor.jsx'
 import Countdown from '../components/Countdown.jsx'
 import ActivityTicker from '../components/ActivityTicker.jsx'
@@ -51,7 +52,10 @@ export function BracketBoard({ c, byId, projected = null }) {
     <div className="bracket-col" key={col.seq} style={{ '--col': wide ? i : 0 }} role={wide ? undefined : 'tabpanel'} id={`round-panel-${col.seq}`} aria-labelledby={wide ? undefined : `round-tab-${col.seq}`}>
       <div className="bracket-col-head">
         <span>{col.label}</span>
-        <span className="when">{projected && col.seq === 2 ? (c.overtime ? 'If Last Chance ended now' : 'If voting ended now') : when(col, c.phase)}</span>
+        <span className="when">
+          {projected && col.seq === 2 ? (c.overtime ? 'If Last Chance ended now' : 'If voting ended now') : when(col, c.phase)}
+          {col.round?.status === 'resolved' && col.slots.some((m) => m?.winner_entry_id) && <ReplayButton round={col.round} byId={byId} />}
+        </span>
       </div>
       <div className="bracket-col-body">
         {wide
@@ -171,6 +175,8 @@ export default function Bracket() {
           <Sponsor sponsor={SPONSORS.bracket} slot="bracket" full line />
         </div>
       )}
+
+      {hasBracket && <ResultsCard byId={byId} />}
 
       {liveBracketRound && (
         <div style={{ marginBottom: 16 }}>

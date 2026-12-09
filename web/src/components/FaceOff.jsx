@@ -35,14 +35,15 @@ export function Team({ side, lead, here = false }) {
 }
 
 // The two pets, their counts and the tug between them. `a` is drawn on the
-// left; `leading` says whether it leads.
-export function FaceOff({ a, b, leading, here = false }) {
+// left; `leading` says whether it leads. `quiet` is for a replay, where the
+// lead moving is not news.
+export function FaceOff({ a, b, leading, here = false, quiet = false }) {
   const total = a.votes + b.votes
   const pct = total ? Math.round((a.votes / total) * 100) : 50
   const nameA = a.entry?.pet_name || 'Removed'
   // The lead changing hands while this board is on screen.
   const front = leading ? a : b
-  const flipped = useLeadChange(`${a.id}:${b.id}`, front.id || null, total)
+  const flipped = useLeadChange(`${a.id}:${b.id}`, front.id || null, total, !quiet)
   return (
     <>
       {flipped && (

@@ -82,7 +82,7 @@ export default function RaceChart({ round, a, b, now, detail = false }) {
   return (
     <figure className="race">
       <figcaption className="race-cap">
-        <span className="race-title">The race so far</span>
+        <span className="race-title">{done ? 'How it was won' : 'The race so far'}</span>
         <span className="race-key">
           <i className="a" aria-hidden="true" />
           {nameA}

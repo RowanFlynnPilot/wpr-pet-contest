@@ -208,8 +208,9 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
         const open = current === 'bracket' && seq === lastSeq
         const r = {
           id: id('r1', seq), contest_id: contest.id, seq, kind: 'bracket', status: open ? 'open' : 'resolved',
-          opens_at: iso(now - (lastSeq - seq + 1) * 2 * DAY), closes_at: iso(open ? now + (closing ? closing * 60e3 : 20 * HOUR) : now - (lastSeq - seq) * 2 * DAY),
-          resolved_at: open ? null : iso(now - (lastSeq - seq) * 2 * DAY + 600e3),
+          opens_at: iso(now - (lastSeq - seq + 1) * 2 * DAY), closes_at: iso(open ? now + (closing ? closing * 60e3 : 20 * HOUR) : now - (lastSeq - seq) * 2 * DAY - HOUR),
+          // Finished an hour ago at the latest, so the newest results are news (lib/reveal.js).
+          resolved_at: open ? null : iso(now - (lastSeq - seq) * 2 * DAY - HOUR + 600e3),
         }
         rounds.push(r)
         const next = []
