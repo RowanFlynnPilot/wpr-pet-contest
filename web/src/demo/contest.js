@@ -245,6 +245,30 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
     // board shows climbers; everyone else ticking along.
     const order = new Map(entries.map((e, i) => [e.id, i]))
     const momentum = live.map((t) => ({ round_id: t.round_id, entry_id: t.entry_id, votes_24h: Math.round(t.votes * (order.get(t.entry_id) % 5 === 2 ? 0.2 : 0.04)) }))
+    // Votes hour by hour (0040) in every bracket round that has opened: each
+    // pet's total spread over the round's hours, busier in the evening and
+    // with its own late or early push, so the race chart has lead changes.
+    const hourly = []
+    for (const r of rounds.filter((x) => x.kind === 'bracket' && x.status !== 'pending' && x.opens_at)) {
+      const from = Math.floor(new Date(r.opens_at).getTime() / HOUR) * HOUR
+      const to = Math.min(now, new Date(r.closes_at).getTime())
+      const hours = Math.max(1, Math.ceil((to - from) / HOUR))
+      for (const t of totals.filter((x) => x.round_id === r.id && x.votes > 0)) {
+        const k = order.get(t.entry_id) || 0
+        const w = Array.from({ length: hours }, (_, h) => {
+          const day = 1 + 0.9 * Math.sin(((h + k * 3) / 24) * 2 * Math.PI)
+          const push = k % 2 ? (h / hours) ** 2 : (1 - h / hours) ** 2
+          return ((h * 7 + k * 13) % 5 === 0 ? 0 : day) + 2.2 * push
+        })
+        const sum = w.reduce((n, x) => n + x, 0) || 1
+        let left = t.votes
+        w.forEach((x, h) => {
+          const v = h === hours - 1 ? left : Math.min(left, Math.round((t.votes * x) / sum))
+          left -= v
+          if (v > 0) hourly.push({ round_id: r.id, entry_id: t.entry_id, hour: iso(from + h * HOUR), votes: v })
+        })
+      }
+    }
     const gross = totals.reduce((n, t) => n + t.votes * 80, 0)
     const sprintRows = () => {
       const open = rounds.find((r) => r.status === 'open')
@@ -273,6 +297,7 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
       matchups,
       entry_round_totals: totals.map((t) => ({ ...t, amount_cents: t.votes * 80, free_votes: Math.round(t.votes * 0.08) })),
       entry_round_momentum: momentum,
+      entry_round_hourly: hourly,
       // Sprints (0030): one running in the Open Round; in the bracket, last
       // night's settled and tomorrow's coming up.
       ...sprintRows(),

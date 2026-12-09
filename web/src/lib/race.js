@@ -1,0 +1,61 @@
+// The race so far in one matchup, from each pet's votes hour by hour
+// (entry_round_hourly, 0040). Counts only: who was ahead when, never a voter.
+
+const HOUR = 3600e3
+
+// hourly: Map<entry_id, [{ t, votes }]>, each t the start of an hour.
+// from, to: the round's opening and closing (ms); now: the clock (ms).
+// aVotes, bVotes: the totals on the board, so the lines end where it does.
+// Returns { points: [{ t, a, b }], max, changes, end } or null when there is
+// nothing to draw yet.
+export function raceSeries(hourly, aId, bId, { from, to, now, aVotes = null, bVotes = null }) {
+  if (!hourly || !Number.isFinite(from) || !Number.isFinite(to) || to <= from) return null
+  const end = Math.min(Math.max(now, from), to)
+  const add = new Map()
+  const put = (id, side) => {
+    for (const r of hourly.get(id) || []) {
+      // An hour's votes are all in by the end of that hour.
+      const t = Math.min(Math.max(r.t + HOUR, from), end)
+      const cur = add.get(t) || { a: 0, b: 0 }
+      cur[side] += r.votes
+      add.set(t, cur)
+    }
+  }
+  put(aId, 'a')
+  put(bId, 'b')
+  const points = [{ t: from, a: 0, b: 0 }]
+  let a = 0
+  let b = 0
+  for (const t of [...add.keys()].sort((x, y) => x - y)) {
+    a += add.get(t).a
+    b += add.get(t).b
+    if (t === from) points[0] = { t, a, b }
+    else points.push({ t, a, b })
+  }
+  const last = points[points.length - 1]
+  const fin = { t: end, a: aVotes ?? a, b: bVotes ?? b }
+  if (last.t === end) points[points.length - 1] = fin
+  else points.push(fin)
+  if (points.length < 3 || fin.a + fin.b === 0) return null
+
+  // A lead change: the pet in front is not the pet that was last in front.
+  let changes = 0
+  let front = 0
+  for (const p of points) {
+    const s = Math.sign(p.a - p.b)
+    if (s && front && s !== front) changes += 1
+    if (s) front = s
+  }
+  return { points, max: Math.max(...points.map((p) => Math.max(p.a, p.b)), 1), changes, end }
+}
+
+// The hours at which a new day starts in the newsroom's time zone, inside
+// (from, to): where the chart rules its days.
+export function dayStarts(from, to, timeZone) {
+  const hourOf = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', hourCycle: 'h23' })
+  const out = []
+  for (let t = Math.ceil(from / HOUR) * HOUR; t < to; t += HOUR) {
+    if (t > from && Number(hourOf.format(t)) === 0) out.push(t)
+  }
+  return out
+}
