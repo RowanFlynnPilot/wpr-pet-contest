@@ -719,6 +719,32 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .sb-tug { height: 8px; margin-top: 12px; border-radius: 4px; background: var(--board-cell); overflow: hidden; }
 .sb-tug i { display: block; height: 100%; border-radius: 4px; background: var(--sun); transition: width 600ms var(--ease); }
 
+/* The final hour (lib/finalHour.js): a dark strip, so it never reads as a bonus. */
+.bonus-bar.final-hour { background: var(--teal-deep); color: #fff; }
+.bonus-bar.final-hour strong { color: var(--sun); }
+.bonus-bar.final-hour a { color: var(--sun); }
+.bonus-bar.final-hour .countdown-inline { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+.final-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sun); animation: final-pulse 1.4s ease-in-out infinite; }
+@keyframes final-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--sun) 70%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
+.matchup.is-live.is-close { border-color: var(--sun); box-shadow: 0 0 0 2px var(--sun), var(--shadow); }
+.matchup-head { gap: 6px; flex-wrap: wrap; }
+.matchup-race {
+  display: block; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-top: 1px dashed var(--rule); background: none;
+  font: inherit; font-size: 13px; font-weight: 700; color: var(--brand-text); text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.matchup-race::after { content: " \2192"; }
+.matchup-race:focus-visible { outline: 2px solid var(--brand-text); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .matchup-race:hover { text-decoration: underline; } }
+.race-modal .modal-body { padding-top: 14px; }
+.race-modal-vote { display: flex; gap: 8px; margin-top: 12px; }
+.race-modal-vote .btn { flex: 1 1 0; min-width: 0; text-align: center; }
+.race-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.race-stats > div { padding: 8px 9px; border-radius: 8px; background: var(--board-row); }
+.race-stats dt { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--board-label); }
+.race-stats dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .race-stats { grid-template-columns: 1fr; } .race-stats > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .race-stats dd { margin: 0; text-align: right; } }
+@media (prefers-reduced-motion: reduce) { .final-dot { animation: none; } }
+
 /* The race so far: both counts climbing across the round, under the tug. */
 .race { margin: 14px 0 0; }
 .race-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12.5px; color: var(--board-text); }
@@ -726,14 +752,14 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .race-key { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .race-key i, .race-tip i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--sun); }
 .race-key i.b, .race-tip i.b { border-top: 2px dashed var(--board-text); }
-.race-plot { position: relative; height: 104px; margin-top: 8px; border-bottom: 1px solid var(--board-ring); touch-action: pan-y; cursor: crosshair; }
+.race-plot { position: relative; height: 104px; margin: 8px 0 20px; border-bottom: 1px solid var(--board-ring); touch-action: pan-y; cursor: crosshair; }
 .race-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: race-draw 1100ms var(--ease) both; }
 .race-lines path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .race-lines path.a { stroke: var(--sun); }
 .race-lines path.b { stroke: var(--board-text); stroke-dasharray: 5 4; }
 @keyframes race-draw { from { clip-path: inset(-8px 100% -8px 0); } to { clip-path: inset(-8px -8px -8px 0); } }
 .race-day { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--board-row-lead); pointer-events: none; }
-.race-day b { position: absolute; left: 5px; bottom: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--board-dim); }
+.race-day b { position: absolute; left: 0; top: 100%; margin-top: 4px; transform: translateX(-50%); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--board-dim); }
 .race-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 2px var(--teal-deep); pointer-events: none; }
 .race-dot.b { background: var(--board-text); }
 .race-rule { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--board-label); pointer-events: none; }

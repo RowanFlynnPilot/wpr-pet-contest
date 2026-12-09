@@ -64,6 +64,8 @@ createServer((req, res) => {
   if (url.pathname === '/__phase') {
     const set = url.searchParams.get('set')
     if (set) mock.setPhase(set)
+    // &closing=40: the live bracket round closes in 40 minutes (the final hour).
+    if (url.searchParams.has('closing')) mock.setClosing(url.searchParams.get('closing'))
     return json(res, 200, { phase: mock.phase })
   }
 

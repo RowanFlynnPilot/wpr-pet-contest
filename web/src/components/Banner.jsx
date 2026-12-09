@@ -1,5 +1,6 @@
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { apDate } from '../lib/format.js'
+import { finalHour } from '../lib/finalHour.js'
 import { roundLabel } from '../lib/rounds.js'
 import { useContest } from './ContestContext.jsx'
 
@@ -15,7 +16,7 @@ function status(c) {
     case 'submissions_closed':
       return 'Voting opens soon'
     case 'voting':
-      return `${round} · voting now`
+      return finalHour(c) ? `${round} · final hour` : `${round} · voting now`
     case 'counting':
       return `${round} · final count`
     case 'intermission':

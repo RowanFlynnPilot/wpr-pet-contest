@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { finalHour, tooClose } from '../src/lib/finalHour.js'
+import { raceSeries } from '../src/lib/race.js'
+
+const closes = '2026-12-14T02:00:00Z'
+const at = (minutesLeft, over = {}) => ({ phase: 'voting', round: { closes_at: closes }, now: new Date(closes).getTime() - minutesLeft * 60e3, ...over })
+
+describe('finalHour', () => {
+  it('runs for the last 60 minutes of voting and no longer', () => {
+    expect(finalHour(at(61))).toBeNull()
+    expect(finalHour(at(60))).toBe(closes)
+    expect(finalHour(at(1))).toBe(closes)
+    expect(finalHour(at(0))).toBeNull()
+    expect(finalHour(at(-5))).toBeNull()
+  })
+  it('is only for a round taking votes', () => {
+    expect(finalHour(at(30, { phase: 'counting' }))).toBeNull()
+    expect(finalHour(at(30, { round: null }))).toBeNull()
+    expect(finalHour(null)).toBeNull()
+  })
+})
+
+describe('tooClose', () => {
+  const st = (a, b, over = {}) => ({ a: { entry: {}, votes: a }, b: { entry: {}, votes: b }, winner: null, ...over })
+  it('flags a matchup within ten votes, either way', () => {
+    expect(tooClose(st(100, 110))).toBe(true)
+    expect(tooClose(st(110, 100))).toBe(true)
+    expect(tooClose(st(100, 111))).toBe(false)
+    expect(tooClose(st(0, 0))).toBe(true)
+  })
+  it('never a decided matchup or one missing a pet', () => {
+    expect(tooClose(st(5, 6, { winner: 'x' }))).toBe(false)
+    expect(tooClose({ a: { entry: null, votes: 1 }, b: { entry: {}, votes: 1 }, winner: null })).toBe(false)
+  })
+})
+
+describe('raceSeries figures', () => {
+  const HOUR = 3600e3
+  const from = Date.UTC(2026, 11, 6, 2)
+  const h = (n, votes) => ({ t: from + n * HOUR, votes })
+  it('says who is in front, since when, and the biggest lead', () => {
+    const hourly = new Map([
+      ['a', [h(0, 5), h(10, 20)]],
+      ['b', [h(1, 8), h(4, 2)]],
+    ])
+    const r = raceSeries(hourly, 'a', 'b', { from, to: from + 96 * HOUR, now: from + 20 * HOUR })
+    expect(r.front).toBe('a')
+    expect(r.since).toBe(from + 11 * HOUR)
+    expect(r.biggest).toEqual({ side: 'a', lead: 15 })
+  })
+})
