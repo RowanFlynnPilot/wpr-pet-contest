@@ -738,11 +738,13 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .race-modal .modal-body { padding-top: 14px; }
 .race-modal-vote { display: flex; gap: 8px; margin-top: 12px; }
 .race-modal-vote .btn { flex: 1 1 0; min-width: 0; text-align: center; }
-.race-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.race-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.race-stats > div { grid-column: span 2; }
+.race-stats > .half { grid-column: span 3; }
 .race-stats > div { padding: 8px 9px; border-radius: 8px; background: var(--board-row); }
 .race-stats dt { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--board-label); }
 .race-stats dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
-@media (max-width: 420px) { .race-stats { grid-template-columns: 1fr; } .race-stats > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .race-stats dd { margin: 0; text-align: right; } }
+@media (max-width: 420px) { .race-stats { grid-template-columns: 1fr; } .race-stats > div, .race-stats > .half { grid-column: auto; } .race-stats > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .race-stats dd { margin: 0; text-align: right; } }
 @media (prefers-reduced-motion: reduce) { .final-dot { animation: none; } }
 
 /* The results reveal (components/ResultsReveal.jsx): a finished round, one matchup at a time. */
@@ -780,6 +782,21 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .reveal-pair .photo { width: 34px; height: 34px; border-radius: 50%; box-shadow: 0 0 0 2px var(--cream); }
 .reveal-pair .photo + .photo { margin-left: -8px; }
 @media (prefers-reduced-motion: reduce) { .reveal-winner, .reveal-line, .reveal-next li { animation: none; } }
+
+/* The round at a glance (components/RoundPulse.jsx), and the race card's wider figures. */
+.pulse { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 8px; margin: 0 0 14px; padding: 10px; border-radius: 14px; background: var(--teal-deep); box-shadow: 0 14px 28px -18px rgba(15, 42, 38, 0.75); }
+.pulse > div { padding: 9px 11px; border-radius: 9px; background: var(--board-row); min-width: 0; }
+.pulse dt { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--board-label); }
+.pulse dd { margin: 4px 0 0; font-size: 15px; font-weight: 600; line-height: 1.2; color: #fff; overflow-wrap: anywhere; }
+.pulse dd.n { font-family: var(--mono); font-size: clamp(22px, 5vw, 28px); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sun); }
+.pulse small, .race-stats small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--board-text); }
+@media (max-width: 640px) { .pulse { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pulse > .wide { grid-column: 1 / -1; } }
+.race-stats > .wide { grid-column: 1 / -1; }
+.race-led { display: block; height: 8px; margin-top: 4px; border-radius: 4px; background: var(--board-text); overflow: hidden; }
+.race-led i { display: block; height: 100%; background: var(--sun); box-shadow: 2px 0 0 var(--board-row); }
+.race-led-key { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; font-size: 13px; }
+.race-need { margin: 12px 0 0; font-size: 15px; font-weight: 600; text-align: center; }
+.matchup-recent { margin-right: 6px; padding: 1px 6px; border-radius: 999px; background: var(--sun); color: var(--on-accent); font-size: 11.5px; font-weight: 700; vertical-align: 1px; }
 
 /* The lead changing hands while the reader watches (lib/leadChange.js). */
 .matchup.lead-changed { border-color: var(--sun); animation: lead-flash 1.5s var(--ease) 2; }

@@ -58,7 +58,21 @@ export function raceSeries(hourly, aId, bId, { from, to, now, aVotes = null, bVo
     if (s) front = s
     if (Math.abs(p.a - p.b) > biggest.lead) biggest = { side: s > 0 ? 'a' : 'b', lead: Math.abs(p.a - p.b) }
   }
+  // How long each pet has been in front: the stretch after each point goes
+  // to whichever led at it (from level, to whichever leads at the next).
+  const led = { a: 0, b: 0 }
+  for (let i = 0; i < points.length - 1; i++) {
+    const s = Math.sign(points[i].a - points[i].b) || Math.sign(points[i + 1].a - points[i + 1].b)
+    if (s) led[s > 0 ? 'a' : 'b'] += points[i + 1].t - points[i].t
+  }
+  // The single biggest hour either pet has had.
+  let bigHour = null
+  for (const [id, side] of [[aId, 'a'], [bId, 'b']]) {
+    for (const r of hourly.get(id) || []) if (!bigHour || r.votes > bigHour.votes) bigHour = { side, votes: r.votes, t: r.t }
+  }
   return {
+    led,
+    bigHour,
     points,
     max: Math.max(...points.map((p) => Math.max(p.a, p.b)), 1),
     changes,
@@ -108,4 +122,33 @@ export function monotonePath(pts) {
     d += `C${f(a.x + dx[i] / 3)} ${f(a.y + (t[i] * dx[i]) / 3)} ${f(b.x - dx[i] / 3)} ${f(b.y - (t[i + 1] * dx[i]) / 3)} ${f(b.x)} ${f(b.y)}`
   }
   return d
+}
+
+// Where "lately" starts: the top of the hour before this one, so the window
+// is always between one and two hours and its label is a round time.
+export const recentSince = (now) => Math.floor(now / HOUR) * HOUR - HOUR
+
+// Votes a pet has had in the hours starting at `since` or later.
+export function recentVotes(hourly, id, since) {
+  let n = 0
+  for (const r of hourly?.get(id) || []) if (r.t >= since) n += r.votes
+  return n
+}
+
+// The round at a glance, for the strip over the matchups. standings:
+// matchupStanding() for each matchup with both pets in it.
+export function roundPulse(hourly, standings, { from, to, now }) {
+  const since = recentSince(now)
+  let votes = 0
+  let recent = 0
+  let changes = 0
+  let closest = null
+  for (const st of standings) {
+    votes += st.a.votes + st.b.votes
+    recent += recentVotes(hourly, st.a.id, since) + recentVotes(hourly, st.b.id, since)
+    changes += raceSeries(hourly, st.a.id, st.b.id, { from, to, now, aVotes: st.a.votes, bVotes: st.b.votes })?.changes || 0
+    const gap = Math.abs(st.a.votes - st.b.votes)
+    if (!st.winner && st.a.votes + st.b.votes > 0 && (!closest || gap < closest.gap)) closest = { gap, st }
+  }
+  return { votes, recent, changes, closest, since }
 }

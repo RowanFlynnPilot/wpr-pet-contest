@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
 import MatchupCard from '../components/MatchupCard.jsx'
+import RoundPulse from '../components/RoundPulse.jsx'
 import { ReplayButton, ResultsCard } from '../components/ResultsReveal.jsx'
 import Sponsor, { showsSlot } from '../components/Sponsor.jsx'
 import Countdown from '../components/Countdown.jsx'
@@ -177,6 +178,8 @@ export default function Bracket() {
       )}
 
       {hasBracket && <ResultsCard byId={byId} />}
+
+      {liveBracketRound && <RoundPulse round={liveBracketRound} byId={byId} />}
 
       {liveBracketRound && (
         <div style={{ marginBottom: 16 }}>

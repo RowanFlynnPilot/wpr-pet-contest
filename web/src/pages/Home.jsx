@@ -30,6 +30,7 @@ import { entryPhotoUrl } from '../lib/photos.js'
 import Sponsor, { showsSlot } from '../components/Sponsor.jsx'
 import { FaceOff, UpsetLamp } from '../components/FaceOff.jsx'
 import RaceChart from '../components/RaceChart.jsx'
+import RoundPulse from '../components/RoundPulse.jsx'
 import { ResultsCard } from '../components/ResultsReveal.jsx'
 import { CountdownCells, Digits, GameClock, Scoreboard } from '../components/Scoreboard.jsx'
 import { ShelterList } from './Shelters.jsx'
@@ -504,6 +505,7 @@ function BracketPreview({ c, byId, round }) {
           Full bracket <Arrow size={14} />
         </a>
       </div>
+      {c.phase === 'voting' && <RoundPulse round={round} byId={byId} />}
       {c.phase === 'voting' && (
         <div style={{ marginBottom: 14 }}>
           <ActivityTicker roundId={c.round.id} byId={byId} />

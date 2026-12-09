@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { useRoundHourly } from '../lib/data.js'
 import { TIME_ZONE, apNumber, apTime, fmtInt } from '../lib/format.js'
-import { dayStarts, monotonePath, raceSeries } from '../lib/race.js'
+import { dayStarts, monotonePath, raceSeries, recentSince, recentVotes } from '../lib/race.js'
 import PetPhoto from './PetPhoto.jsx'
 
 const W = 600
@@ -49,6 +49,10 @@ export default function RaceChart({ round, a, b, now, detail = false }) {
   const nameB = b.entry?.pet_name || 'Removed'
   const ahead = last.a === last.b ? null : last.a > last.b ? nameA : nameB
   const done = round.status !== 'open' || now >= to
+
+  const ledAll = race.led.a + race.led.b
+  const ledA = ledAll ? Math.round((race.led.a / ledAll) * 100) : 50
+  const lately = recentSince(minute)
 
   let story
   if (changes === 0) story = ahead ? `${ahead} ${done ? 'led' : 'has led'} from the first vote.` : 'Level all the way.'
@@ -168,6 +172,44 @@ export default function RaceChart({ round, a, b, now, detail = false }) {
             <dt>{done ? 'Ahead for good from' : 'In front since'}</dt>
             <dd>{ahead && race.since != null ? (changes === 0 ? 'The first vote' : `${dayLong.format(race.since)}, ${apTime(new Date(race.since))}`) : 'Level'}</dd>
           </div>
+          <div className="wide">
+            <dt>Time in front</dt>
+            <dd>
+              <span className="race-led" role="img" aria-label={`${nameA} ${ledA}% of the round so far, ${nameB} ${100 - ledA}%`}>
+                <i style={{ width: `${ledA}%` }} />
+              </span>
+              <span className="race-led-key">
+                <span>
+                  {nameA} {ledA}%
+                </span>
+                <span>
+                  {nameB} {100 - ledA}%
+                </span>
+              </span>
+            </dd>
+          </div>
+          {race.bigHour && (
+            <div className={done ? 'wide' : 'half'}>
+              <dt>Biggest hour</dt>
+              <dd>
+                {race.bigHour.side === 'a' ? nameA : nameB}, {fmtInt(race.bigHour.votes)}
+                <small>
+                  {dayLong.format(race.bigHour.t)}, {apTime(new Date(race.bigHour.t))}
+                </small>
+              </dd>
+            </div>
+          )}
+          {!done && (
+            <div className={race.bigHour ? 'half' : 'wide'}>
+              <dt>Since {apTime(new Date(lately))}</dt>
+              <dd>
+                {nameA} {fmtInt(recentVotes(hourly, a.id, lately))}
+                <small>
+                  {nameB} {fmtInt(recentVotes(hourly, b.id, lately))}
+                </small>
+              </dd>
+            </div>
+          )}
         </dl>
       )}
     </figure>
