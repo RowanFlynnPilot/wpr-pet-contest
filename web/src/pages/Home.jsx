@@ -30,6 +30,7 @@ import { entryPhotoUrl } from '../lib/photos.js'
 import Sponsor, { showsSlot } from '../components/Sponsor.jsx'
 import { FaceOff, UpsetLamp } from '../components/FaceOff.jsx'
 import RaceChart from '../components/RaceChart.jsx'
+import { ResultsCard } from '../components/ResultsReveal.jsx'
 import { CountdownCells, Digits, GameClock, Scoreboard } from '../components/Scoreboard.jsx'
 import { ShelterList } from './Shelters.jsx'
 import Results from './Results.jsx'
@@ -640,6 +641,7 @@ export default function Home() {
         )}
         {favEarly && favRow}
         {openRound && <OpenRoundPreview c={c} entries={entries} byId={byId} totals={totals} />}
+        <ResultsCard byId={byId} />
         {bracketLive && <BracketPreview c={c} byId={byId} round={previewRound} />}
         {!favEarly && favRow}
         {(c.phase === 'submissions' || c.phase === 'submissions_closed' || c.phase === 'coming') && <Newcomers entries={entries} />}

@@ -745,6 +745,42 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 @media (max-width: 420px) { .race-stats { grid-template-columns: 1fr; } .race-stats > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .race-stats dd { margin: 0; text-align: right; } }
 @media (prefers-reduced-motion: reduce) { .final-dot { animation: none; } }
 
+/* The results reveal (components/ResultsReveal.jsx): a finished round, one matchup at a time. */
+.results-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 20px; padding: 14px 16px; border-radius: 14px;
+  background: var(--teal-deep); color: #fff; box-shadow: 0 14px 28px -18px rgba(15, 42, 38, 0.75);
+}
+.results-faces { display: flex; padding-left: 8px; }
+.results-faces .photo { width: 38px; height: 38px; margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--teal-deep); }
+.results-text { flex: 1 1 220px; min-width: 0; }
+.results-text h2 { font-size: 22px; color: #fff; }
+.results-text p { margin: 3px 0 0; font-size: 14.5px; color: var(--board-text); }
+.reveal-board .sb-digits { transition: none; }
+.reveal-result { min-height: 58px; margin-top: 12px; text-align: center; }
+.reveal-winner { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-family: var(--display); font-size: clamp(22px, 6vw, 28px); font-weight: 700; line-height: 1.1; color: var(--sun); animation: reveal-stamp 520ms var(--ease) both; }
+.reveal-line { margin: 4px 0 0; font-size: 14.5px; color: var(--board-text); animation: fadein 400ms var(--ease) 250ms both; }
+@keyframes reveal-stamp { from { opacity: 0; transform: scale(1.35); } 60% { opacity: 1; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.reveal-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.reveal-nav .btn { min-width: 84px; }
+.reveal-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.reveal-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--rule-strong); }
+.reveal-dots i.done { background: var(--brand); }
+.reveal-dots i.on { background: var(--sun); box-shadow: 0 0 0 2px color-mix(in oklab, var(--sun) 35%, transparent); }
+.reveal-auto { display: flex; justify-content: center; gap: 18px; margin: 10px 0 0; }
+.reveal-link { padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--brand-text); text-decoration: underline; cursor: pointer; touch-action: manipulation; }
+.reveal-link.replay { margin-left: 8px; }
+.reveal-summary { text-align: center; }
+.reveal-summary h3 { font-size: 26px; }
+.reveal-sum { margin: 6px 0 14px; color: var(--ink-2); }
+.reveal-crown { margin: 0 0 6px; color: var(--sun); }
+.reveal-next { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; text-align: left; }
+.reveal-next li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--cream); font-size: 15px; animation: fadein 360ms var(--ease) both; }
+.reveal-next li:nth-child(2) { animation-delay: 80ms; } .reveal-next li:nth-child(3) { animation-delay: 160ms; } .reveal-next li:nth-child(4) { animation-delay: 240ms; }
+.reveal-pair { display: flex; flex: none; }
+.reveal-pair .photo { width: 34px; height: 34px; border-radius: 50%; box-shadow: 0 0 0 2px var(--cream); }
+.reveal-pair .photo + .photo { margin-left: -8px; }
+@media (prefers-reduced-motion: reduce) { .reveal-winner, .reveal-line, .reveal-next li { animation: none; } }
+
 /* The lead changing hands while the reader watches (lib/leadChange.js). */
 .matchup.lead-changed { border-color: var(--sun); animation: lead-flash 1.5s var(--ease) 2; }
 @keyframes lead-flash { 0%, 100% { box-shadow: 0 0 0 1px var(--sun), var(--shadow); } 45% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--sun) 55%, transparent), var(--shadow); } }
