@@ -243,6 +243,24 @@ export async function fetchMomentum(roundId) {
   }
 }
 
+// Each pet's votes hour by hour in a round that has opened (entry_round_hourly,
+// 0040), for the "race so far" chart: Map<entry_id, [{ t, votes }]>, oldest
+// first. Empty, not an error, where the view is missing or the read fails:
+// the chart then leaves itself out.
+export async function fetchRoundHourly(roundId) {
+  try {
+    const data = await fetchAll(() => need().from('entry_round_hourly').select('entry_id, hour, votes').eq('round_id', roundId).order('hour').order('entry_id'))
+    const out = new Map()
+    for (const r of data) {
+      if (!out.has(r.entry_id)) out.set(r.entry_id, [])
+      out.get(r.entry_id).push({ t: new Date(r.hour).getTime(), votes: r.votes })
+    }
+    return out
+  } catch {
+    return new Map()
+  }
+}
+
 // { packs, votes } bought by readers who came through the owner's links
 // (entry_referrals, 0029), or null where the view is missing or the read
 // fails: the owner panel then leaves the line out.

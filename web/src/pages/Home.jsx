@@ -29,6 +29,7 @@ import PetPhoto from '../components/PetPhoto.jsx'
 import { entryPhotoUrl } from '../lib/photos.js'
 import Sponsor, { showsSlot } from '../components/Sponsor.jsx'
 import { FaceOff, UpsetLamp } from '../components/FaceOff.jsx'
+import RaceChart from '../components/RaceChart.jsx'
 import { CountdownCells, Digits, GameClock, Scoreboard } from '../components/Scoreboard.jsx'
 import { ShelterList } from './Shelters.jsx'
 import Results from './Results.jsx'
@@ -260,6 +261,7 @@ function MatchBoard({ c, byId, round }) {
       lamp={<UpsetLamp standing={st} a={st.a} b={st.b} />}
     >
       <FaceOff a={st.a} b={st.b} leading={leading} />
+      <RaceChart round={round} a={st.a} b={st.b} now={c.now} />
       <p className="sb-note">
         {lead.votes + trail.votes === 0 ? (
           voting ? `No votes yet in the ${label}. Every matchup starts at zero, so the first vote takes the lead.` : 'Totals reset every round.'

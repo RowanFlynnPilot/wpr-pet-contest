@@ -12,6 +12,7 @@ import { PUBLIC_URL } from '../lib/env.js'
 import PetPhoto from '../components/PetPhoto.jsx'
 import PetCard from '../components/PetCard.jsx'
 import { FaceOff, UpsetLamp } from '../components/FaceOff.jsx'
+import RaceChart from '../components/RaceChart.jsx'
 import { CountdownCells, CrownMark, Digits, GameClock, Lamp, RoadStrip, Scoreboard, StickyVote } from '../components/Scoreboard.jsx'
 import ShareTools, { useSharePage } from '../components/ShareTools.jsx'
 import ShareImageButton from '../components/ShareImageButton.jsx'
@@ -504,6 +505,7 @@ function BracketPanel({ c, entry, entries, byId, bracket, state }) {
           <CrownMark size={30} /> {entry.pet_name} wins the crown
         </p>
         <FaceOff a={me} b={opp} leading here />
+        <RaceChart round={round} a={me} b={opp} now={c.now} />
         <p className="sb-note">
           {entry.pet_name} is the {c.contest.year} {c.contest.name} champion. Scores count each round&rsquo;s votes; totals reset every
           round. <a href="#/results">See the final bracket</a>
@@ -553,6 +555,7 @@ function BracketPanel({ c, entry, entries, byId, bracket, state }) {
         lamp={pending ? null : <UpsetLamp standing={st} a={me} b={opp} decided={decided} />}
       >
         <FaceOff a={me} b={opp} leading={leading} here />
+        {!pending && <RaceChart round={round} a={me} b={opp} now={c.now} />}
         <p className="sb-note">
           {note} Totals reset every round.
         </p>

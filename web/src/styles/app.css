@@ -719,6 +719,35 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .sb-tug { height: 8px; margin-top: 12px; border-radius: 4px; background: var(--board-cell); overflow: hidden; }
 .sb-tug i { display: block; height: 100%; border-radius: 4px; background: var(--sun); transition: width 600ms var(--ease); }
 
+/* The race so far: both counts climbing across the round, under the tug. */
+.race { margin: 14px 0 0; }
+.race-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12.5px; color: var(--board-text); }
+.race-title { margin-right: auto; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--board-label); }
+.race-key { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.race-key i, .race-tip i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--sun); }
+.race-key i.b, .race-tip i.b { border-top: 2px dashed var(--board-text); }
+.race-plot { position: relative; height: 104px; margin-top: 8px; border-bottom: 1px solid var(--board-ring); touch-action: pan-y; cursor: crosshair; }
+.race-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: race-draw 1100ms var(--ease) both; }
+.race-lines path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.race-lines path.a { stroke: var(--sun); }
+.race-lines path.b { stroke: var(--board-text); stroke-dasharray: 5 4; }
+@keyframes race-draw { from { clip-path: inset(-8px 100% -8px 0); } to { clip-path: inset(-8px -8px -8px 0); } }
+.race-day { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--board-row-lead); pointer-events: none; }
+.race-day b { position: absolute; left: 5px; bottom: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--board-dim); }
+.race-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 2px var(--teal-deep); pointer-events: none; }
+.race-dot.b { background: var(--board-text); }
+.race-rule { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--board-label); pointer-events: none; }
+.race-tip {
+  position: absolute; top: 0; z-index: 2; display: grid; gap: 2px; margin-left: 10px; padding: 7px 9px; border-radius: 8px;
+  background: var(--board-cell); box-shadow: 0 0 0 1px var(--board-ring); font-size: 12.5px; color: #fff; white-space: nowrap; pointer-events: none;
+}
+.race-tip.left { margin-left: 0; transform: translateX(calc(-100% - 10px)); }
+.race-tip > span { display: flex; align-items: center; gap: 6px; }
+.race-tip .when { color: var(--board-label); font-weight: 600; }
+.race-tip b { margin-left: auto; padding-left: 10px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.race-story { margin: 8px 0 0; font-size: 13.5px; color: var(--board-text); }
+@media (prefers-reduced-motion: reduce) { .race-lines { animation: none; } }
+
 .sb-solo { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .sb-solo-count { display: grid; gap: 6px; }
 .sb-unit { font-size: 13px; color: var(--board-label); }

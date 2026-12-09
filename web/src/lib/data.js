@@ -5,6 +5,7 @@ import {
   fetchEntries,
   fetchMatchups,
   fetchMomentum,
+  fetchRoundHourly,
   fetchSideAwards,
   fetchTotals,
   fetchTotalsByRound,
@@ -88,6 +89,14 @@ export function useContestTotals(rounds) {
 export function useMomentum(round, now) {
   const ready = round?.kind === 'open' && round.status === 'open' && round.opens_at && now - new Date(round.opens_at).getTime() >= 24 * 3600e3
   const res = useLive(ready ? `momentum:${round.id}` : null, () => fetchMomentum(round.id), 300000)
+  return res.data || EMPTY_MAP
+}
+
+// A round's votes hour by hour, for the race chart. A running round is read
+// again every five minutes; a finished one once.
+export function useRoundHourly(round) {
+  const started = round && round.status !== 'pending'
+  const res = useLive(started ? `hourly:${round.id}` : null, () => fetchRoundHourly(round.id), round?.status === 'open' ? 300000 : 0)
   return res.data || EMPTY_MAP
 }
 
