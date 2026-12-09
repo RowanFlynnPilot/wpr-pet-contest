@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useRoundHourly } from '../lib/data.js'
 import { TIME_ZONE, apNumber, apTime, fmtInt } from '../lib/format.js'
-import { dayStarts, raceSeries } from '../lib/race.js'
+import { dayStarts, monotonePath, raceSeries } from '../lib/race.js'
+import PetPhoto from './PetPhoto.jsx'
 
 const W = 600
-const H = 120
+const H = 150
 const day = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, weekday: 'short' })
 const dayLong = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, weekday: 'long' })
 
@@ -25,12 +26,24 @@ export default function RaceChart({ round, a, b, now, detail = false }) {
   )
   const days = useMemo(() => dayStarts(from, to, TIME_ZONE), [from, to])
   const [at, setAt] = useState(null)
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   if (!race) return null
 
   const { points, max, changes } = race
   const x = (t) => ((t - from) / (to - from)) * 100
   const y = (v) => 100 - (v / (max * 1.08)) * 100
-  const path = (k) => points.map((p, i) => `${i ? 'L' : 'M'}${((x(p.t) / 100) * W).toFixed(1)} ${((y(p[k]) / 100) * H).toFixed(1)}`).join('')
+  // Smooth, and never dipping: a count cannot fall between two hours.
+  const px = (t) => (x(t) / 100) * W
+  const py = (v) => (y(v) / 100) * H
+  const line = (k) => monotonePath(points.map((p) => ({ x: px(p.t), y: py(p[k]) })))
+  const dA = line('a')
+  const dB = line('b')
+  const x0 = px(points[0].t).toFixed(1)
+  const x1 = px(points[points.length - 1].t).toFixed(1)
+  // The ground under a line, and the sky over it: where one pet's ground
+  // meets the other's sky is the stretch it led, and that is what is tinted.
+  const under = (d) => `${d}L${x1} ${H}L${x0} ${H}Z`
+  const over = (d) => `${d}L${x1} 0L${x0} 0Z`
   const last = points[points.length - 1]
   const nameA = a.entry?.pet_name || 'Removed'
   const nameB = b.entry?.pet_name || 'Removed'
@@ -49,6 +62,22 @@ export default function RaceChart({ round, a, b, now, detail = false }) {
     setAt(best)
   }
   const hover = at != null ? points[Math.min(at, points.length - 1)] : null
+
+  // A face rides the end of each line. Two that would overlap are eased
+  // apart, the pet in front staying on top.
+  const GAP = 24
+  let ta = y(last.a)
+  let tb = y(last.b)
+  if (Math.abs(ta - tb) < GAP) {
+    const mid = Math.min(Math.max((ta + tb) / 2, GAP / 2 + 4), 96 - GAP / 2)
+    const aUp = last.a >= last.b
+    ta = mid + (aUp ? -GAP / 2 : GAP / 2)
+    tb = mid + (aUp ? GAP / 2 : -GAP / 2)
+  }
+  const faces = [
+    { k: 'b', entry: b.entry, top: tb, front: last.b > last.a },
+    { k: 'a', entry: a.entry, top: ta, front: last.a > last.b },
+  ]
 
   return (
     <figure className="race">
@@ -69,16 +98,40 @@ export default function RaceChart({ round, a, b, now, detail = false }) {
             <b>{day.format(t)}</b>
           </span>
         ))}
+        <span className={`race-finish${done ? ' done' : ''}`} aria-hidden="true" />
         <svg className="race-lines" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-          <path className="b" d={path('b')} />
-          <path className="a" d={path('a')} />
+          <defs>
+            <clipPath id={`${uid}ua`}>
+              <path d={under(dA)} />
+            </clipPath>
+            <clipPath id={`${uid}ub`}>
+              <path d={under(dB)} />
+            </clipPath>
+            <clipPath id={`${uid}oa`}>
+              <path d={over(dA)} />
+            </clipPath>
+            <clipPath id={`${uid}ob`}>
+              <path d={over(dB)} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${uid}ua)`}>
+            <rect className="lead a" width={W} height={H} clipPath={`url(#${uid}ob)`} />
+          </g>
+          <g clipPath={`url(#${uid}ub)`}>
+            <rect className="lead b" width={W} height={H} clipPath={`url(#${uid}oa)`} />
+          </g>
+          <path className={`b${last.b > last.a ? ' front' : ''}`} d={dB} />
+          <path className={`a${last.a > last.b ? ' front' : ''}`} d={dA} />
         </svg>
-        {!hover && (
-          <>
-            <span className="race-dot b" style={{ left: `${x(last.t)}%`, top: `${y(last.b)}%` }} aria-hidden="true" />
-            <span className="race-dot a" style={{ left: `${x(last.t)}%`, top: `${y(last.a)}%` }} aria-hidden="true" />
-          </>
-        )}
+        {race.flips.map((f) => (
+          <span className={`race-flip ${f.side}`} style={{ left: `${x(f.t)}%` }} key={f.t} aria-hidden="true" />
+        ))}
+        {!hover &&
+          faces.map((f) => (
+            <span className={`race-face ${f.k}${f.front ? ' front' : ''}${f.front && !done ? ' live' : ''}`} style={{ left: `${x(last.t)}%`, top: `${f.top}%` }} key={f.k} aria-hidden="true">
+              <PetPhoto entry={f.entry} width={80} square eager alt="" />
+            </span>
+          ))}
         {hover && (
           <>
             <span className="race-rule" style={{ left: `${x(hover.t)}%` }} aria-hidden="true" />

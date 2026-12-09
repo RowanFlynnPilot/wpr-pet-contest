@@ -45,10 +45,14 @@ export function raceSeries(hourly, aId, bId, { from, to, now, aVotes = null, bVo
   let front = 0
   let since = null
   let biggest = { side: null, lead: 0 }
+  const flips = []
   for (const p of points) {
     const s = Math.sign(p.a - p.b)
     if (s && s !== front) {
-      if (front) changes += 1
+      if (front) {
+        changes += 1
+        flips.push({ t: p.t, side: s > 0 ? 'a' : 'b' })
+      }
       since = p.t
     }
     if (s) front = s
@@ -62,6 +66,8 @@ export function raceSeries(hourly, aId, bId, { from, to, now, aVotes = null, bVo
     front: front > 0 ? 'a' : front < 0 ? 'b' : null,
     since,
     biggest,
+    // Each time the lead changed hands: when, and who took it.
+    flips,
   }
 }
 
@@ -74,4 +80,32 @@ export function dayStarts(from, to, timeZone) {
     if (t > from && Number(hourOf.format(t)) === 0) out.push(t)
   }
   return out
+}
+
+// A smooth line through points that never dips where the counts only rise
+// (monotone cubic, Fritsch-Carlson): [{ x, y }] with x increasing, to an
+// SVG path. A count cannot fall between two hours, and neither does this.
+export function monotonePath(pts) {
+  const n = pts.length
+  if (n === 0) return ''
+  const f = (v) => v.toFixed(1)
+  if (n === 1) return `M${f(pts[0].x)} ${f(pts[0].y)}`
+  const dx = []
+  const m = []
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(pts[i + 1].x - pts[i].x)
+    m.push(dx[i] ? (pts[i + 1].y - pts[i].y) / dx[i] : 0)
+  }
+  const t = [m[0]]
+  for (let i = 1; i < n - 1; i++) {
+    t.push(m[i - 1] * m[i] <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]))
+  }
+  t.push(m[n - 2])
+  let d = `M${f(pts[0].x)} ${f(pts[0].y)}`
+  for (let i = 0; i < n - 1; i++) {
+    const a = pts[i]
+    const b = pts[i + 1]
+    d += `C${f(a.x + dx[i] / 3)} ${f(a.y + (t[i] * dx[i]) / 3)} ${f(b.x - dx[i] / 3)} ${f(b.y - (t[i + 1] * dx[i]) / 3)} ${f(b.x)} ${f(b.y)}`
+  }
+  return d
 }
