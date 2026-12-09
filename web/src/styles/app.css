@@ -763,12 +763,41 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .race-key { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .race-key i, .race-tip i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--sun); }
 .race-key i.b, .race-tip i.b { border-top: 2px dashed var(--board-text); }
-.race-plot { position: relative; height: 104px; margin: 8px 0 20px; border-bottom: 1px solid var(--board-ring); touch-action: pan-y; cursor: crosshair; }
-.race-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: race-draw 1100ms var(--ease) both; }
+.race-plot { position: relative; height: 132px; margin: 10px 14px 20px 0; border-bottom: 1px solid var(--board-ring); touch-action: pan-y; cursor: crosshair; }
+.race-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: race-draw 1400ms var(--ease) both; }
 .race-lines path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .race-lines path.a { stroke: var(--sun); }
 .race-lines path.b { stroke: var(--board-text); stroke-dasharray: 5 4; }
-@keyframes race-draw { from { clip-path: inset(-8px 100% -8px 0); } to { clip-path: inset(-8px -8px -8px 0); } }
+/* The pet in front: a heavier line with its own light on the board. */
+.race-lines path.front { stroke-width: 3; }
+.race-lines path.a.front { filter: drop-shadow(0 0 5px color-mix(in oklab, var(--sun) 70%, transparent)); }
+.race-lines path.b.front { filter: drop-shadow(0 0 5px color-mix(in oklab, #fff 45%, transparent)); }
+/* The stretch each pet led, tinted its colour between the two lines. */
+.race-lines rect.lead.a { fill: color-mix(in oklab, var(--sun) 30%, transparent); }
+.race-lines rect.lead.b { fill: color-mix(in oklab, #fff 16%, transparent); }
+@keyframes race-draw { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px -12px -12px 0); } }
+/* The finish: a checkered post at the closing time. */
+.race-finish {
+  position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; opacity: 0.5; pointer-events: none;
+  background: repeating-conic-gradient(var(--board-text) 0% 25%, transparent 0% 50%) 0 0 / 8px 8px;
+}
+.race-finish.done { opacity: 0.9; }
+/* Each lead change, marked on the baseline in the colour of the pet that took it. */
+.race-flip { position: absolute; bottom: -4px; width: 7px; height: 7px; margin-left: -3.5px; transform: rotate(45deg); background: var(--sun); box-shadow: 0 0 0 2px var(--teal-deep); pointer-events: none; animation: flip-mark 400ms var(--ease) 1200ms both; }
+@keyframes flip-mark { from { opacity: 0; } to { opacity: 1; } }
+.race-flip.b { background: var(--board-text); }
+/* A face at the end of each line. */
+.race-face {
+  position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; overflow: hidden; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--board-text), 0 0 0 4px var(--teal-deep); animation: face-in 420ms var(--ease) 1100ms both;
+}
+.race-face.a { box-shadow: 0 0 0 2px var(--sun), 0 0 0 4px var(--teal-deep); }
+.race-face.front { z-index: 1; width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+.race-face .photo { width: 100%; height: 100%; border-radius: 0; }
+.race-face.live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px color-mix(in oklab, #fff 70%, transparent); animation: face-pulse 1.8s ease-in-out infinite; }
+@keyframes face-in { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
+@keyframes face-pulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .race-flip, .race-face, .race-face.live::after { animation: none; } .race-face.live::after { opacity: 0; } }
 .race-day { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--board-row-lead); pointer-events: none; }
 .race-day b { position: absolute; left: 0; top: 100%; margin-top: 4px; transform: translateX(-50%); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--board-dim); }
 .race-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 2px var(--teal-deep); pointer-events: none; }
