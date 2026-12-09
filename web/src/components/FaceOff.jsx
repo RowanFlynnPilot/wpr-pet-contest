@@ -1,4 +1,5 @@
 import { fmtInt } from '../lib/format.js'
+import { useLeadChange } from '../lib/leadChange.js'
 import { isUpset } from '../lib/rank.js'
 import PetPhoto from './PetPhoto.jsx'
 import { Digits, Lamp } from './Scoreboard.jsx'
@@ -39,9 +40,17 @@ export function FaceOff({ a, b, leading, here = false }) {
   const total = a.votes + b.votes
   const pct = total ? Math.round((a.votes / total) * 100) : 50
   const nameA = a.entry?.pet_name || 'Removed'
+  // The lead changing hands while this board is on screen.
+  const front = leading ? a : b
+  const flipped = useLeadChange(`${a.id}:${b.id}`, front.id || null, total)
   return (
     <>
-      <div className="sb-h2h">
+      {flipped && (
+        <p className="sb-flip" role="status">
+          <b>Lead change</b> {front.entry?.pet_name || 'Removed'} goes in front
+        </p>
+      )}
+      <div className={`sb-h2h${flipped ? ' flipped' : ''}`}>
         <Team side={a} lead={leading} here={here} />
         <span className="sb-vs" aria-hidden="true">
           vs.

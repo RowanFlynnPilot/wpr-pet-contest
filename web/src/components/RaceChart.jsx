@@ -39,7 +39,7 @@ export default function RaceChart({ round, a, b, now, detail = false }) {
 
   let story
   if (changes === 0) story = ahead ? `${ahead} ${done ? 'led' : 'has led'} from the first vote.` : 'Level all the way.'
-  else story = `The lead ${done ? 'changed' : 'has changed'} hands ${changes === 1 ? 'once' : `${apNumber(changes)} times`}.`
+  else story = `The lead ${done ? 'changed' : 'has changed'} hands ${changes === 1 ? 'once' : changes === 2 ? 'twice' : `${apNumber(changes)} times`}.`
 
   const move = (e) => {
     const box = e.currentTarget.getBoundingClientRect()

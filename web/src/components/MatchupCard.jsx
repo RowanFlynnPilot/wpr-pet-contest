@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { finalHour, tooClose } from '../lib/finalHour.js'
 import { fmtInt } from '../lib/format.js'
+import { useLeadChange } from '../lib/leadChange.js'
 import { isUpset, matchupStanding } from '../lib/rank.js'
 import { Check } from './Icons.jsx'
 import { Lamp } from './Scoreboard.jsx'
@@ -46,6 +47,10 @@ function Side({ side, cls, share, showVotes, seedOverride }) {
 export default function MatchupCard({ matchup, totals, byId, round, live = false, projected = null }) {
   const c = useContest()
   const [racing, setRacing] = useState(false)
+  // Before the early returns below, as hooks must be: the lead changing
+  // hands on a live card lights it for a few seconds.
+  const now = matchup && !projected ? matchupStanding(matchup, totals || new Map(), byId) : null
+  const flipped = useLeadChange(matchup?.id || null, now ? now[now.leader].id : null, now ? now.a.votes + now.b.votes : 0, live && !now?.winner)
   if (projected) {
     const a = { entry: byId.get(projected.a.id), votes: 0 }
     const b = { entry: byId.get(projected.b.id), votes: 0 }
@@ -58,7 +63,7 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   }
   if (!matchup) return <div className="matchup matchup-tbd">Winners meet here</div>
 
-  const s = matchupStanding(matchup, totals || new Map(), byId)
+  const s = now
   const total = s.a.votes + s.b.votes
   const share = (v) => (total ? Math.max(4, Math.round((v / total) * 100)) : 0)
   const decided = Boolean(s.winner)
@@ -77,9 +82,16 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   // The race hour by hour, on a card of its own, once there is one to show.
   const hasRace = (live || decided) && s.a.entry && s.b.entry && round?.opens_at && total > 0
   return (
-    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}`} role="group" aria-label={names}>
-      {(upset || close) && (
+    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
+      {(upset || close || flipped) && (
         <div className="matchup-head">
+          {flipped && (
+            <span role="status">
+              <Lamp on sr={`Lead change: ${sideName(s[s.leader])} goes in front.`}>
+                Lead change
+              </Lamp>
+            </span>
+          )}
           {close && (
             <Lamp on sr="Too close to call: a few votes apart in the final hour.">
               Too close to call
