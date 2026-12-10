@@ -78,3 +78,17 @@ export function isUpset(st) {
   if (st.tied || lead.seed == null || trail.seed == null || lead.seed <= trail.seed) return false
   return Boolean(st.winner) || lead.votes + trail.votes >= UPSET_MIN
 }
+
+// Who a matchup would send on: its winner once decided, else the pet in
+// front if voting ended now. Null while there is nothing to go on (no
+// matchup, a missing pet, no votes yet). For the bracket's next-round slots.
+export function advancing(matchup, totals, entriesById) {
+  if (!matchup) return null
+  if (matchup.winner_entry_id) {
+    const entry = entriesById.get(matchup.winner_entry_id)
+    return entry ? { entry, through: true } : null
+  }
+  const st = matchupStanding(matchup, totals || new Map(), entriesById)
+  if (!st.a.entry || !st.b.entry || st.a.votes + st.b.votes === 0) return null
+  return { entry: st[st.leader].entry, through: false }
+}

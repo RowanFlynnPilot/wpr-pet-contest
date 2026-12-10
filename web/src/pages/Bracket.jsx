@@ -10,7 +10,7 @@ import ActivityTicker from '../components/ActivityTicker.jsx'
 import { useBracket, useEntries, useRoundTotals } from '../lib/data.js'
 import { apDate, apDateTime, apTime, period } from '../lib/format.js'
 import { useDocumentTitle, useMediaQuery } from '../lib/hooks.js'
-import { rankOpenRound } from '../lib/rank.js'
+import { advancing, rankOpenRound } from '../lib/rank.js'
 import { bracketSkeleton, projectedPairings, roundLabel } from '../lib/rounds.js'
 import { Champion } from './Results.jsx'
 import { CrownMark } from '../components/Scoreboard.jsx'
@@ -22,6 +22,30 @@ function when(col, phase) {
   if (r.status === 'open') return phase === 'voting' ? `Voting now · closes ${apTime(r.closes_at)} ${apDate(r.closes_at, { weekday: false })}` : 'Voting closed'
   if (r.status === 'pending') return `Opens ${apDate(r.opens_at, { weekday: false })}`
   return 'Final'
+}
+
+// A slot not yet played, with the two pets headed for it. Faded and dashed
+// while a feeder is still open: it is where things stand, and says so.
+function NextUp({ sides }) {
+  const open = sides.some((s) => s && !s.through)
+  return (
+    <div className={`matchup matchup-next${open ? ' is-open' : ''}`} role="group" aria-label={open ? 'This matchup if voting ended now' : 'The next matchup'}>
+      <div className="matchup-next-head">{open ? 'If voting ended now' : 'Up next'}</div>
+      {sides.map((s, i) =>
+        s ? (
+          <a key={i} className={`matchup-next-side${s.through ? ' through' : ''}`} href={`#/pet/${s.entry.id}`}>
+            <PetPhoto entry={s.entry} width={80} square alt="" />
+            <span className="matchup-next-name">{s.entry.pet_name}</span>
+            <span className="matchup-next-tag">{s.through ? 'Through' : 'Leads'}</span>
+          </a>
+        ) : (
+          <div key={i} className="matchup-next-side empty">
+            To be decided
+          </div>
+        ),
+      )}
+    </div>
+  )
 }
 
 export function BracketBoard({ c, byId, projected = null }) {
@@ -36,10 +60,20 @@ export function BracketBoard({ c, byId, projected = null }) {
   // Slots two at a time, so a poster can join each pair toward the next round.
   const pairs = (slots) => slots.reduce((out, m, i) => (i % 2 ? out[out.length - 1].push([m, i]) : out.push([[m, i]]), out), [])
   // The wrapper is display: contents; it only carries --row for the stagger.
+  // An empty slot whose two feeders are being played (or are decided) shows
+  // who would meet in it: the next round as it stands, never a result.
+  const preview = (col, slot) => {
+    const prev = cols.find((x) => x.seq === col.seq - 1)
+    if (!prev || projected) return null
+    const sides = [prev.slots[slot * 2], prev.slots[slot * 2 + 1]].map((f) => advancing(f, f ? totalsByRound.get(f.round_id) : null, byId))
+    return sides.some(Boolean) ? sides : null
+  }
   const renderSlot = (col, m, slot) => (
     <div className="bracket-slot" style={{ '--row': slot }} key={m?.id || slot}>
       {projected && col.seq === 2 ? (
         <MatchupCard projected={projected[slot]} byId={byId} />
+      ) : !m && preview(col, slot) ? (
+        <NextUp sides={preview(col, slot)} />
       ) : (
         <MatchupCard matchup={m} totals={m ? totalsByRound.get(m.round_id) : null} byId={byId} round={col.round} live={Boolean(m) && col.round?.id === openId} />
       )}
