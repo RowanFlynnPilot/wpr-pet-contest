@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { hostSized, postHeight, postNav } from '../lib/embed.js'
+import { EMBEDDED } from '../lib/env.js'
 import { Close } from './Icons.jsx'
 
 const FOCUSABLE =
@@ -32,6 +33,26 @@ export default function Modal({ label, onClose, children, head, locked = false, 
       document.body.style.overflow = 'hidden'
     }
     dialog.focus({ preventScroll: true })
+    // In the fixed-height frame pasted into a WordPress page, part of the
+    // frame is usually scrolled off the reader's screen, and a dialog
+    // centered in the frame lands half out of sight. The frame cannot see
+    // the page around it, but an IntersectionObserver reports which part of
+    // it is on screen: the dialog is placed and sized inside that part.
+    let io = null
+    if (EMBEDDED && !pageTall && typeof IntersectionObserver === 'function') {
+      const backdrop = dialog.parentElement
+      io = new IntersectionObserver(
+        ([e]) => {
+          const r = e.intersectionRect
+          if (r.height < 240) return
+          backdrop.style.setProperty('--vis-top', `${Math.round(r.top)}px`)
+          backdrop.style.setProperty('--vis-h', `${Math.round(r.height)}px`)
+          backdrop.classList.add('in-frame')
+        },
+        { threshold: Array.from({ length: 41 }, (_, i) => i / 40) },
+      )
+      io.observe(backdrop)
+    }
 
     const onKey = (e) => {
       if (e.key === 'Escape') {
@@ -59,6 +80,7 @@ export default function Modal({ label, onClose, children, head, locked = false, 
 
     return () => {
       document.removeEventListener('keydown', onKey)
+      io?.disconnect()
       if (pageTall) {
         document.body.classList.remove('takeover')
         postHeight()
