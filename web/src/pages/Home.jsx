@@ -32,6 +32,7 @@ import { FaceOff, UpsetLamp } from '../components/FaceOff.jsx'
 import RaceChart from '../components/RaceChart.jsx'
 import RoundPulse from '../components/RoundPulse.jsx'
 import { ResultsCard } from '../components/ResultsReveal.jsx'
+import RoundKickoff from '../components/RoundKickoff.jsx'
 import { CountdownCells, Digits, GameClock, Scoreboard } from '../components/Scoreboard.jsx'
 import { ShelterList } from './Shelters.jsx'
 import Results from './Results.jsx'
@@ -614,6 +615,9 @@ export default function Home() {
   const favEarly = raised || Boolean(SPONSORS.presenting)
   return (
     <>
+      <div className="wrap">
+        <RoundKickoff byId={byId} />
+      </div>
       <Arena c={c} entries={entries} byId={byId} totals={totals} />
       <div className="wrap">
         {finaleFull && (
