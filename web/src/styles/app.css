@@ -801,6 +801,12 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .matchup-recent { margin-right: 6px; padding: 1px 6px; border-radius: 999px; background: var(--sun); color: var(--on-accent); font-size: 11.5px; font-weight: 700; vertical-align: 1px; }
 
 /* The lead changing hands while the reader watches (lib/leadChange.js). */
+/* The busiest matchup lately (hottestMatchup): an ember lamp and a slow warm glow. */
+.lamp-hot .sb-lamp.on { background: linear-gradient(100deg, #ff8a3d, var(--sun)); color: #2a1300; }
+.lamp-hot .sb-lamp.on svg { fill: #c2240c; }
+.matchup.is-live.is-hot { border-color: #ff8a3d; animation: ember 2.6s ease-in-out infinite; }
+@keyframes ember { 0%, 100% { box-shadow: 0 0 0 1px #ff8a3d, 0 0 14px -4px rgba(255, 138, 61, 0.5), var(--shadow); } 50% { box-shadow: 0 0 0 1px #ff8a3d, 0 0 26px -2px rgba(255, 138, 61, 0.75), var(--shadow); } }
+@media (prefers-reduced-motion: reduce) { .matchup.is-live.is-hot { animation: none; box-shadow: 0 0 0 1px #ff8a3d, var(--shadow); } }
 .matchup.lead-changed { border-color: var(--sun); animation: lead-flash 1.5s var(--ease) 2; }
 @keyframes lead-flash { 0%, 100% { box-shadow: 0 0 0 1px var(--sun), var(--shadow); } 45% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--sun) 55%, transparent), var(--shadow); } }
 .sb-flip {
@@ -1054,7 +1060,10 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
    the vote buttons stay on the bottom edge, not floating above a gap. */
 .matchup { display: flex; flex-direction: column; }
 .matchup-foot { margin-top: auto; }
-.matchup-head { display: flex; justify-content: flex-end; padding: 6px 8px 0; }
+.matchup-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding-right: 8px; }
+.matchup-meta { border-top: 1px dashed var(--rule); }
+.matchup-meta .matchup-race { flex: 1 1 auto; width: auto; border-top: 0; }
+.matchup-head { display: flex; justify-content: flex-end; margin-left: auto; padding: 4px 0; }
 .matchup-side { display: grid; grid-template-columns: 22px 40px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; position: relative; }
 .matchup-side + .matchup-side { border-top: 1px dashed var(--rule); }
 .matchup-side .photo { border-radius: 6px; }

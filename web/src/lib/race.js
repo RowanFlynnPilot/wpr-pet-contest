@@ -152,3 +152,24 @@ export function roundPulse(hourly, standings, { from, to, now }) {
   }
   return { votes, recent, changes, closest, since }
 }
+
+// A matchup is "heating up" on this many votes lately, at least.
+export const HOT_MIN = 10
+
+// The one matchup with the most votes lately, for its lamp: matchups are
+// rows with id, entry_a_id and entry_b_id. Null when none has HOT_MIN, or
+// when two share the most (a lamp on every card says nothing).
+export function hottestMatchup(hourly, matchups, since, min = HOT_MIN) {
+  let best = null
+  let tied = false
+  for (const m of matchups || []) {
+    if (!m.entry_a_id || !m.entry_b_id || m.winner_entry_id) continue
+    const votes = recentVotes(hourly, m.entry_a_id, since) + recentVotes(hourly, m.entry_b_id, since)
+    if (votes < min) continue
+    if (!best || votes > best.votes) {
+      best = { id: m.id, votes }
+      tied = false
+    } else if (votes === best.votes) tied = true
+  }
+  return best && !tied ? best : null
+}
