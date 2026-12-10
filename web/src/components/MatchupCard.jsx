@@ -120,6 +120,9 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   const leading = live && !decided && total > 0 && s.a.entry && s.b.entry ? s.leader : null
   const lit = upset || close || flipped || hot
   const hasRace = (live || decided) && s.a.entry && s.b.entry && round?.opens_at && total > 0
+  // A round's first minutes: two zeros and two empty bars read as a dead
+  // card, so the card says what the next vote does instead.
+  const fresh = live && !decided && total === 0 && s.a.entry && s.b.entry
   return (
     <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${close && finalMinutes(c) ? ' is-final' : ''}${hot ? ' is-hot' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
       <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} recent={recent(s.a.id)} since={since} lead={leading === 'a'} took={Boolean(flipped) && flipped === s.a.id} live={live && !decided} base={total} />
@@ -131,8 +134,9 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
       )}
       {/* The race link and the lamps share a row, so a lit lamp never makes
           one card of a row taller than its neighbours. */}
-      {(hasRace || lit) && (
+      {(hasRace || lit || fresh) && (
         <div className="matchup-meta">
+          {fresh && <p className="matchup-fresh">No votes yet. The first one takes the lead.</p>}
           {hasRace && (
             <button type="button" className="matchup-race" onClick={() => setRacing(true)}>
               {decided ? 'How it was won' : 'The race so far'}

@@ -1119,6 +1119,7 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .matchup-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding-right: 8px; }
 .matchup-meta { border-top: 1px dashed var(--rule); }
 .matchup-meta .matchup-race { flex: 1 1 auto; width: auto; border-top: 0; }
+.matchup-fresh { flex: 1 1 auto; margin: 0; padding: 9px 10px; font-size: 13px; font-weight: 700; color: var(--brand-text); }
 .matchup-head { display: flex; justify-content: flex-end; margin-left: auto; padding: 4px 0; }
 .matchup-side { display: grid; grid-template-columns: 22px 40px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; position: relative; }
 .matchup-side + .matchup-side { border-top: 1px dashed var(--rule); }
@@ -1194,10 +1195,12 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .champ-photo { position: relative; width: min(100%, 270px); justify-self: center; }
 @media (min-width: 760px) { .champ-photo { width: 100%; } }
 .champion .photo { border-radius: 8px; border: 6px solid #fff; box-shadow: 0 14px 28px -16px rgba(31, 43, 40, 0.55); transform: rotate(-2deg); }
-.champ-photo .crown-mark { position: absolute; top: -26px; left: -10px; fill: var(--sun); stroke: var(--ink); transform: rotate(-14deg); filter: drop-shadow(0 4px 6px rgba(31, 43, 40, 0.35)); }
+.champ-photo .crown-mark { position: absolute; top: -26px; left: -10px; fill: var(--sun); stroke: var(--on-accent); transform: rotate(-14deg); filter: drop-shadow(0 4px 6px rgba(31, 43, 40, 0.35)); }
 .champion h2 { font-family: var(--display-xl); font-size: clamp(44px, 9vw, 76px); letter-spacing: -0.03em; line-height: 0.95; overflow-wrap: anywhere; font-variation-settings: 'opsz' 96; }
-.champion .champ-meta { margin: 8px 0 0; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; color: var(--ink); }
-.champion p { color: var(--ink-2); font-size: 16px; margin-top: 8px; }
+/* On the sun field the ink never flips with the theme: light text on yellow
+   was unreadable in dark mode. */
+.champion .champ-meta { margin: 8px 0 0; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; color: var(--on-accent); }
+.champion p { color: color-mix(in srgb, var(--on-accent) 84%, transparent); font-size: 16px; margin-top: 8px; }
 .champion .btn-primary { margin-top: 14px; }
 @media (prefers-reduced-motion: no-preference) {
   .champion .photo { animation: champ-settle 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }

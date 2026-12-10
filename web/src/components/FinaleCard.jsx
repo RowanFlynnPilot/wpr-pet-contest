@@ -52,7 +52,13 @@ export default function FinaleCard({ where = 'home' }) {
         <p className="finale-kicker">
           <span className="finale-dot" aria-hidden="true" /> Live now{presented}
         </p>
-        <h2 id="finale-title">The finale is on: watch the champion revealed.</h2>
+        {/* The final Close is run on the stream, so the page crowns the
+            champion while the stream is still going. */}
+        <h2 id="finale-title">
+          {c.phase === 'complete'
+            ? 'The champion is crowned. The finale is still live.'
+            : 'The finale is on: watch the champion revealed.'}
+        </h2>
         <a className="btn btn-sun" href={f.url} target="_blank" rel="noopener" onClick={() => watch(`${where}-live`)}>
           Watch live
         </a>
