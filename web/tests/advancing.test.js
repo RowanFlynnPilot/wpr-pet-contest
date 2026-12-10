@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advancing } from '../src/lib/rank.js'
+import { advancing, nextOpponent } from '../src/lib/rank.js'
 
 const byId = new Map([
   ['a', { id: 'a', pet_name: 'Ziggy', seed: 1 }],
@@ -28,5 +28,27 @@ describe('advancing', () => {
   })
   it('is nothing when the pet is no longer in the field', () => {
     expect(advancing({ ...m, winner_entry_id: 'gone' }, new Map(), byId)).toBe(null)
+  })
+})
+
+describe('nextOpponent', () => {
+  const ids = new Map([...byId, ['c', { id: 'c', pet_name: 'Ranger', seed: 8 }], ['d', { id: 'd', pet_name: 'Moose', seed: 9 }]])
+  const m2 = { id: 'm2', round_id: 'r', entry_a_id: 'c', entry_b_id: 'd', winner_entry_id: null }
+  const totals = new Map([['r', new Map([['c', { votes: 9 }], ['d', { votes: 4 }]])]])
+  const cols = (next = null) => [
+    { seq: 2, label: 'Sweet 16', slots: [m, m2] },
+    { seq: 3, label: 'Elite Eight', slots: [next] },
+  ]
+  it('is the pet in front in the matchup beside it', () => {
+    const out = nextOpponent(m, cols(), totals, ids)
+    expect(out.entry.pet_name).toBe('Ranger')
+    expect(out.through).toBe(false)
+    expect(out.label).toBe('Elite Eight')
+  })
+  it('is nothing in the last round, once the next matchup exists, or with no votes beside it', () => {
+    expect(nextOpponent({ id: 'f' }, [{ seq: 5, label: 'Championship', slots: [{ id: 'f' }] }], totals, ids)).toBeNull()
+    expect(nextOpponent(m, cols({ id: 'm9' }), totals, ids)).toBeNull()
+    expect(nextOpponent(m, cols(), new Map(), ids)).toBeNull()
+    expect(nextOpponent(null, cols(), totals, ids)).toBeNull()
   })
 })

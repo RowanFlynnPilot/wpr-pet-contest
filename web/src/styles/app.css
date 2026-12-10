@@ -927,6 +927,10 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .sb-crowned { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-family: var(--display); font-size: 22px; font-weight: 650; color: var(--sun); }
 .sb-crowned .crown-mark { fill: var(--sun); stroke: var(--accent-ink); flex: none; }
 
+.sb-next { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); font-size: 14px; line-height: 1.35; color: var(--board-text); }
+.sb-next-face { flex: none; width: 34px; }
+.sb-next-face .photo { border-radius: 8px; }
+.sb-next a { color: inherit; font-weight: 700; }
 .sb-note { margin: 10px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--board-text); }
 .sb-note.lead { margin: 0; font-size: 16px; }
 

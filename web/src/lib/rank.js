@@ -117,3 +117,16 @@ export function voteEffect(matchup, totals, entriesById, entryId, bought) {
   if (gap === 0) return { kind: 'trails', text: `${name} is level with ${other}. One more vote takes the lead.` }
   return { kind: 'trails', text: `${name} is ${votes(gap)} behind ${other}. ${st.toTake.toLocaleString('en-US')} more ${st.toTake === 1 ? 'vote' : 'votes'} would take the lead.` }
 }
+
+// Who a pet would meet in the next round: the pet advancing from the
+// matchup beside its own. `cols` is bracketSkeleton(). Null in the final,
+// once the next matchup is built, or while the other matchup has no votes.
+export function nextOpponent(matchup, cols, totalsByRound, entriesById) {
+  const i = cols.findIndex((col) => col.slots.some((m) => m && m.id === matchup?.id))
+  if (i < 0 || i === cols.length - 1) return null
+  const slot = cols[i].slots.findIndex((m) => m && m.id === matchup.id)
+  if (cols[i + 1].slots[slot >> 1]) return null
+  const beside = cols[i].slots[slot ^ 1]
+  const adv = advancing(beside, beside ? totalsByRound.get(beside.round_id) : null, entriesById)
+  return adv ? { ...adv, label: cols[i + 1].label } : null
+}
