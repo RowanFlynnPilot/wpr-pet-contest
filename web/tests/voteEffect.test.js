@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { voteEffect } from '../src/lib/rank.js'
+import { matchupStanding, tabLine, voteEffect } from '../src/lib/rank.js'
 
 const byId = new Map([
   ['a', { id: 'a', pet_name: 'Luna', seed: 2 }],
@@ -27,5 +27,21 @@ describe('voteEffect', () => {
     expect(voteEffect(null, t(1, 1), byId, 'a', 5)).toBeNull()
     expect(voteEffect(m, t(1, 1), new Map([['a', byId.get('a')]]), 'a', 5)).toBeNull()
     expect(voteEffect(m, t(1, 1), byId, 'zz', 5)).toBeNull()
+  })
+})
+
+describe('tabLine', () => {
+  const st = (a, b, over = {}) => matchupStanding({ ...m, ...over }, t(a, b), byId)
+  it('says where the pet stands', () => {
+    expect(tabLine(st(118, 111), 'a')).toBe('Luna leads by 7')
+    expect(tabLine(st(118, 111), 'b')).toBe('Biscuit trails by 7')
+    expect(tabLine(st(1200, 50), 'a')).toBe('Luna leads by 1,150')
+    expect(tabLine(st(9, 9), 'b')).toBe('Biscuit is tied with Luna')
+  })
+  it('is nothing before a vote, once decided, or for another pet', () => {
+    expect(tabLine(st(0, 0), 'a')).toBeNull()
+    expect(tabLine(st(5, 2, { winner_entry_id: 'a' }), 'a')).toBeNull()
+    expect(tabLine(st(5, 2), 'zz')).toBeNull()
+    expect(tabLine(null, 'a')).toBeNull()
   })
 })

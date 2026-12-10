@@ -29,7 +29,7 @@ import { apCount, apDate, apDateTime, apWhen, capFirst, fmtInt, fmtMoney, plural
 import { useDocumentTitle } from '../lib/hooks.js'
 import { useLive } from '../lib/live.js'
 import { cheapestPerVote } from '../lib/packs.js'
-import { climbers, cutline, matchupStanding, nextOpponent, rankOpenRound } from '../lib/rank.js'
+import { climbers, cutline, matchupStanding, nextOpponent, rankOpenRound, tabLine } from '../lib/rank.js'
 import { clubLabel, milestone } from '../lib/milestones.js'
 import { roadStops } from '../lib/road.js'
 import { bracketSkeleton, roundLabel } from '../lib/rounds.js'
@@ -638,6 +638,10 @@ export default function Pet({ route }) {
     [inBracket, entry, entries, c.rounds, bracket.matchups, c.bracketSize],
   )
   const state = (entry && states?.get(entry.id)) || null
+  // While its matchup is live, the tab says where it stands.
+  const liveMatch = entry && c.phase === 'voting' && state?.matchup?.round_id === c.round?.id ? state.matchup : null
+  const tab = liveMatch ? tabLine(matchupStanding(liveMatch, bracket.totalsByRound.get(liveMatch.round_id) || new Map(), byId), entry.id) : null
+  useDocumentTitle(tab ? `${tab} — ${NEWSROOM.name}` : null)
   // The hero takes the color of the pet's own photo; teal until it loads.
   const tint = usePhotoTint(entry ? entryPhotoUrl(entry, { width: 200 }) : null)
   // A tap on the hero shows the photo whole, on its own color.

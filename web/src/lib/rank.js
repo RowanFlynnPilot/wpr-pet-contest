@@ -130,3 +130,15 @@ export function nextOpponent(matchup, cols, totalsByRound, entriesById) {
   const adv = advancing(beside, beside ? totalsByRound.get(beside.round_id) : null, entriesById)
   return adv ? { ...adv, label: cols[i + 1].label } : null
 }
+
+// A browser-tab line for a pet in a live matchup ("Luna leads by 7"), so
+// the race stays in view from another tab. Null without two pets and a vote.
+export function tabLine(st, entryId) {
+  const me = st?.a?.id === entryId ? st.a : st?.b?.id === entryId ? st.b : null
+  if (!me?.entry || st.winner) return null
+  const opp = me === st.a ? st.b : st.a
+  if (!opp.entry || me.votes + opp.votes === 0) return null
+  const gap = Math.abs(me.votes - opp.votes)
+  if (gap === 0) return `${me.entry.pet_name} is tied with ${opp.entry.pet_name}`
+  return `${me.entry.pet_name} ${st[st.leader] === me ? 'leads' : 'trails'} by ${gap.toLocaleString('en-US')}`
+}
