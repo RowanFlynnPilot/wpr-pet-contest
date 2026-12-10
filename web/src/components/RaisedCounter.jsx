@@ -1,37 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
 import { fmtInt, fmtMoney, shelterWho } from '../lib/format.js'
 import { goalProgress } from '../lib/goal.js'
 import { apTime } from '../lib/format.js'
 import { withUtm } from './Sponsor.jsx'
-import { useReducedMotion } from '../lib/hooks.js'
+import { useRollingNumber } from '../lib/hooks.js'
 import { useContest } from './ContestContext.jsx'
-
-// Rolls up to each new total so a reader watching sees the counter move.
-function useRollingNumber(target, ms = 1200) {
-  const reduced = useReducedMotion()
-  const [shown, setShown] = useState(target)
-  const from = useRef(target)
-  useEffect(() => {
-    if (reduced || from.current === target) {
-      from.current = target
-      setShown(target)
-      return
-    }
-    const start = performance.now()
-    const a = from.current
-    let raf
-    const step = (t) => {
-      const k = Math.min(1, (t - start) / ms)
-      const eased = 1 - (1 - k) ** 3
-      setShown(Math.round(a + (target - a) * eased))
-      if (k < 1) raf = requestAnimationFrame(step)
-      else from.current = target
-    }
-    raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
-  }, [target, ms, reduced])
-  return shown
-}
 
 export default function RaisedCounter() {
   const { stats, contest, phase, shelters, match, matches, now } = useContest()
@@ -41,6 +13,8 @@ export default function RaisedCounter() {
   const cents = Number(stats?.shelter_cents ?? 0) + matched
   const matchers = [...new Set((matches || []).filter((m) => new Date(m.starts_at) <= now).map((m) => m.sponsor_name))]
   const shown = useRollingNumber(Number(cents))
+  const entries = useRollingNumber(Number(stats?.entries ?? 0))
+  const votes = useRollingNumber(Number(stats?.votes ?? 0) + Number(stats?.free_votes ?? 0))
   if (!contest) return null
   const split = stats?.beneficiary_split_pct ?? contest.beneficiary_split_pct
   const goal = goalProgress(cents, contest.shelter_goal_cents)
@@ -104,10 +78,10 @@ export default function RaisedCounter() {
         )}
         <div className="raised-facts">
           <span>
-            <b>{fmtInt(stats?.entries ?? 0)}</b> pets entered
+            <b>{fmtInt(entries)}</b> pets entered
           </span>
           <span>
-            <b>{fmtInt((stats?.votes ?? 0) + (stats?.free_votes ?? 0))}</b> votes cast
+            <b>{fmtInt(votes)}</b> votes cast
           </span>
         </div>
       </div>

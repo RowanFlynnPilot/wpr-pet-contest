@@ -3,6 +3,7 @@ import { finalHour, tooClose } from '../lib/finalHour.js'
 import { useBracket, useRoundHourly } from '../lib/data.js'
 import { apTime, fmtInt } from '../lib/format.js'
 import { hottestMatchup, recentSince, recentVotes } from '../lib/race.js'
+import { useRollingNumber } from '../lib/hooks.js'
 import { useLeadChange } from '../lib/leadChange.js'
 import { isUpset, matchupStanding } from '../lib/rank.js'
 import { Check } from './Icons.jsx'
@@ -18,6 +19,8 @@ const sideName = (side) => side.entry?.pet_name || (side.id ? 'Removed' : 'TBD')
 
 function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '' }) {
   const e = side.entry
+  // The count rolls to each new total as the polls land.
+  const votes = useRollingNumber(side.votes || 0)
   return (
     <div className={`matchup-side ${cls}`}>
       <span className="matchup-seed" aria-label={`Seed ${seedOverride ?? side.seed ?? ''}`}>
@@ -41,7 +44,7 @@ function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '
               <span className="sr-only"> since {since}, of </span>
             </span>
           )}
-          {fmtInt(side.votes)}
+          {fmtInt(votes)}
           <span className="sr-only"> votes</span>
         </span>
       )}

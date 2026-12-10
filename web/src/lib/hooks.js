@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export function useNow(interval = 1000) {
   const [now, setNow] = useState(() => Date.now())
@@ -47,4 +47,39 @@ export function useDocumentTitle(title) {
   useEffect(() => {
     if (title) document.title = title
   }, [title])
+}
+
+// Where a number rolling from `a` to `b` stands at k (0 to 1): fast, then easing in.
+export const rollAt = (a, b, k) => Math.round(a + (b - a) * (1 - (1 - Math.min(1, Math.max(0, k))) ** 3))
+
+// A number that rolls to each new value, so a reader watching sees it move.
+// `from` (say 0) also rolls it in when it first appears; without it the
+// first value is simply shown. Still under reduced motion.
+export function useRollingNumber(target, { ms = 1200, from = null } = {}) {
+  const reduced = useReducedMotion()
+  const [shown, setShown] = useState(from ?? target)
+  const last = useRef(from ?? target)
+  useEffect(() => {
+    if (reduced || last.current === target) {
+      last.current = target
+      setShown(target)
+      return
+    }
+    const start = performance.now()
+    const a = last.current
+    let raf
+    const step = (t) => {
+      const k = Math.min(1, (t - start) / ms)
+      setShown(rollAt(a, target, k))
+      if (k < 1) raf = requestAnimationFrame(step)
+      else last.current = target
+    }
+    raf = requestAnimationFrame(step)
+    // Interrupted mid-roll: the next one starts from where this one got to.
+    return () => {
+      cancelAnimationFrame(raf)
+      last.current = rollAt(a, target, (performance.now() - start) / ms)
+    }
+  }, [target, ms, reduced])
+  return shown
 }
