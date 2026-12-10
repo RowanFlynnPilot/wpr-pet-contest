@@ -66,6 +66,8 @@ createServer((req, res) => {
     if (set) mock.setPhase(set)
     // &closing=40: the live bracket round closes in 40 minutes (the final hour).
     if (url.searchParams.has('closing')) mock.setClosing(url.searchParams.get('closing'))
+    // &fresh=1: the live bracket round has no votes yet (its first minutes); &fresh=0 undoes it.
+    if (url.searchParams.has('fresh')) mock.setFresh(url.searchParams.get('fresh') === '1')
     return json(res, 200, { phase: mock.phase })
   }
 

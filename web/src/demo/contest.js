@@ -108,6 +108,8 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
   let current = PHASES.includes(phase) ? phase : 'open'
   // Minutes until the live bracket round closes, to see the final hour (dev only).
   let closing = 0
+  // The live bracket round opened a moment ago: nobody has voted (dev only).
+  let fresh = false
   let data = DATASETS.includes(dataset) ? dataset : 'demo'
   const townList = towns && towns.length ? towns : TOWNS
   // 'jpg': the sample photos in public/sample-pets; 'svg': the drawn faces.
@@ -236,6 +238,11 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
       }
     }
 
+    if (fresh && current === 'bracket') {
+      const open = rounds.find((r) => r.status === 'open')
+      for (const t of totals) if (t.round_id === open?.id) t.votes = 0
+    }
+
     // Toy purchases (mockPay) land on the live totals and the feed.
     for (const p of paid) {
       const t = totals.find((t) => t.round_id === p.round_id && t.entry_id === p.entry_id)
@@ -335,7 +342,7 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
         : [{ contest_id: contest.id, year: 2026, beneficiary_split_pct: 50, entries: entries.length, votes: totals.reduce((n, t) => n + t.votes, 0), gross_cents: gross, shelter_cents: Math.round(gross * 0.5), match_cents: current === 'bracket' ? 12500 : 0 }],
       recent_activity: [
         ...paid.slice().reverse().map((p) => ({ round_id: p.round_id, entry_id: p.entry_id, votes: p.votes, bonus_multiplier: p.multiplier, confirmed_at: p.confirmed_at, cheer: p.cheer || null, cheer_name: p.cheer_name || null })),
-        ...live.slice(0, 10).map((t, i) => ({ round_id: t.round_id, entry_id: t.entry_id, votes: 25, bonus_multiplier: 1, confirmed_at: iso(now - (i + 1) * 7 * 60e3), ...sampleCheer(i) })),
+        ...live.filter((t) => t.votes > 0).slice(0, 10).map((t, i) => ({ round_id: t.round_id, entry_id: t.entry_id, votes: 25, bonus_multiplier: 1, confirmed_at: iso(now - (i + 1) * 7 * 60e3), ...sampleCheer(i) })),
       ],
       // Cheers (0033): a few on every other pet, and any the toy checkout took.
       entry_cheers: submissions
@@ -433,6 +440,10 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
     setClosing(minutes) {
       closing = Math.max(0, Number(minutes) || 0)
       return closing
+    },
+    setFresh(on) {
+      fresh = Boolean(on)
+      return fresh
     },
     get dataset() {
       return data
