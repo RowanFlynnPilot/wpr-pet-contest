@@ -163,9 +163,14 @@ const cover = scene('deep', null, COVER);
 const wall = el('div'); wall.id = 'wall';
 const field = DATA.games.flatMap((g) => [g.a, g.b]);
 const cols = field.length > 4 ? 4 : 2, size = 1080 / cols;
-const wallTiles = field.map((f, i) => { const n = img(f.src); n.style.cssText = 'left:' + (i % cols) * size + 'px;top:' + Math.floor(i / cols) * size + 'px;width:' + size + 'px;height:' + size + 'px'; wall.appendChild(n); return n; });
+// Two pets (the Championship) are one row: the tiles run to the foot of the frame instead of
+// leaving it bare, with a "vs" on the seam.
+const duel = field.length === 2, tall = duel ? 1140 : size;
+const wallTiles = field.map((f, i) => { const n = img(f.src); n.style.cssText = 'left:' + (i % cols) * size + 'px;top:' + Math.floor(i / cols) * tall + 'px;width:' + size + 'px;height:' + tall + 'px'; wall.appendChild(n); return n; });
 cover.appendChild(wall);
 cover.appendChild(el('div', 'wallfade'));
+const coverVs = duel ? el('span', 'vs', 'vs') : null;
+if (coverVs) { coverVs.style.left = '485px'; coverVs.style.top = '1090px'; cover.appendChild(coverVs); }
 const cv = el('div', 'abs stack cover');
 const cvH = el('h1', 'big'), cvA = el('span', null, DATA.label), cvB = el('span', 'hit', PV ? (DATA.open ? 'is open' : 'is next') : 'results');
 cvH.append(cvA, cvB);
@@ -268,6 +273,7 @@ function seek(t) {
   wallTiles.forEach((n, i) => { n.style.filter = 'brightness(' + (0.9 + 0.22 * Math.max(0, Math.cos(t * 2.4 - i * 0.55))).toFixed(3) + ')'; });
   cvB.style.transform = 'translateX(' + lerp(0, 14, p(t, 0.2, 1.0)).toFixed(1) + 'px)';
   arrive(cvS, lerp(0.001, 1, p(t, 0.5, 1.2)), 30);
+  if (coverVs) coverVs.style.transform = 'scale(' + (1 + 0.05 * Math.sin(t * 3.2)).toFixed(4) + ')';
 
   for (const m of games) {
     const s = m.start;
