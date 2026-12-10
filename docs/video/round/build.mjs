@@ -6,6 +6,14 @@
 //   node ~/.claude/skills/html-video/scripts/render.mjs docs/video/round/round-2.html \
 //     --out docs/video/out/round-2-results.mp4 --small
 //
+// With --preview it makes the other end of a round: the matchups of the
+// bracket round that is open (or staged next), each pet with how it got
+// there, and no counts, since everyone starts at zero. It writes
+// round-N-preview.html; render it to out/round-N-preview.mp4 so score.mjs
+// finds its cue sheet.
+//
+//   node docs/video/round/build.mjs --preview [--round 4]
+//
 // Without --round it takes the latest resolved bracket round. Counts are the
 // frozen round_results the site shows, so a Reel never disagrees with the
 // page. The key is the public one the site ships: SUPABASE_ANON_KEY, or read
@@ -69,13 +77,24 @@ const label = (pets) => LABELS[pets] || `Round of ${pets}`
 const [contest] = await rest('contests?select=id,name,status,bracket_size&status=neq.draft&order=year.desc&limit=1')
 const rounds = await rest(`rounds?select=id,seq,kind,status,closes_at&contest_id=eq.${contest.id}&order=seq`)
 const want = Number(arg('round')) || null
-const round = want ? rounds.find((r) => r.seq === want) : rounds.filter((r) => r.kind === 'bracket' && r.status === 'resolved').at(-1)
-if (!round || round.status !== 'resolved') throw new Error('That round has no final results yet: close it first.')
+const PREVIEW = process.argv.includes('--preview')
+const bracket = rounds.filter((r) => r.kind === 'bracket')
+const round = want
+  ? rounds.find((r) => r.seq === want)
+  : PREVIEW
+    ? bracket.find((r) => r.status === 'open') || bracket.find((r) => r.status === 'pending')
+    : bracket.filter((r) => r.status === 'resolved').at(-1)
+if (PREVIEW) {
+  if (!round || round.kind !== 'bracket' || round.status === 'resolved') throw new Error('A preview needs a bracket round that is open or staged next.')
+} else if (!round || round.status !== 'resolved') throw new Error('That round has no final results yet: close it first.')
 const next = rounds.find((r) => r.seq === round.seq + 1) || null
-const ids = [round.id, next?.id].filter(Boolean).join(',')
+// A preview's counts are the round before's: how each pet got here.
+const prev = rounds.find((r) => r.seq === round.seq - 1) || null
+const tally = PREVIEW ? prev : round
+const ids = [round.id, (PREVIEW ? prev : next)?.id].filter(Boolean).join(',')
 const [matchups, totals, entries] = await Promise.all([
   rest(`matchups?select=round_id,slot,entry_a_id,entry_b_id,winner_entry_id&round_id=in.(${ids})&order=slot`),
-  rest(`entry_round_totals?select=entry_id,votes&round_id=eq.${round.id}`),
+  tally ? rest(`entry_round_totals?select=entry_id,votes&round_id=eq.${tally.id}`) : [],
   rest(`entries?select=id,pet_name,town,photo_path,seed&contest_id=eq.${contest.id}&seed=not.is.null`),
 ])
 const byId = new Map(entries.map((e) => [e.id, e]))
@@ -98,7 +117,68 @@ async function photo(entry, width = 800) {
 const pet = async (id) => {
   const e = byId.get(id)
   if (!e) throw new Error(`An entry in this round is no longer public (${id}).`)
-  return { name: e.pet_name.trim(), seed: e.seed, votes: votes.get(id) || 0, src: await photo(e) }
+  return { name: e.pet_name.trim(), seed: e.seed, town: (e.town || '').trim(), votes: votes.get(id) || 0, src: await photo(e) }
+}
+const config = JSON.parse(await readFile(join(HERE, '..', 'openround', 'openround.config.json'), 'utf8'))
+const r2 = (n) => Math.round(n * 100) / 100
+const BED_SECONDS = 38 // docs/video/audio/bed-round.mp3 (ElevenLabs, Dec. 9, 2026; not in git)
+
+// ---- The preview: who meets whom, and how each got here ----
+if (PREVIEW) {
+  const before = matchups.filter((x) => prev && x.round_id === prev.id)
+  const n = (v) => v.toLocaleString('en-US')
+  const how = (id) => {
+    if (!prev) return ''
+    if (prev.kind !== 'bracket') return `made the bracket with ${n(votes.get(id) || 0)} Open Round votes`
+    const m = before.find((x) => x.winner_entry_id === id)
+    if (!m) return 'advanced'
+    const other = byId.get(m.entry_a_id === id ? m.entry_b_id : m.entry_a_id)
+    // An opponent no longer public was disqualified or withdrawn.
+    if (!other) return 'advanced when its opponent left the contest'
+    return `beat ${other.pet_name.trim()} ${n(votes.get(id) || 0)}⁠–⁠${n(votes.get(other.id) || 0)}` // word joiners: the score never breaks across lines
+  }
+  const games = []
+  for (const m of matchups.filter((x) => x.round_id === round.id)) {
+    if (!m.entry_a_id || !m.entry_b_id) throw new Error('A matchup in that round is not set yet: close the round before it first.')
+    games.push({ a: { ...(await pet(m.entry_a_id)), how: how(m.entry_a_id) }, b: { ...(await pet(m.entry_b_id)), how: how(m.entry_b_id) } })
+  }
+  if (!games.length) throw new Error('No matchups in that round.')
+  const open = round.status === 'open'
+  const one = games.length === 1
+  const left = one ? 'Two pets left.' : `${cap(plural(games.length * 2, 'pet'))} left.`
+  const meets = one ? 'One matchup for the crown.' : `${cap(plural(games.length, 'matchup'))}.`
+  const name = label(games.length * 2)
+  const data = {
+    mode: 'preview',
+    contest: contest.name,
+    url: config.contestUrl,
+    label: name,
+    open,
+    line: `${left} ${meets} Every count starts at zero.`,
+    games,
+    headlines: [],
+    next: { label: name, open, left, matchups: meets, closes: apWhen(round.closes_at), pairs: games },
+  }
+  const src = await readFile(join(HERE, 'round.src.html'), 'utf8')
+  const file = `round-${round.seq}-preview.html`
+  await writeFile(join(HERE, file), src.replace('__DATA__', () => JSON.stringify(data).replace(/</g, '\\u003c')))
+  // The cue sheet, from the preview's timeline in round.src.html (PV); change both together.
+  const COVER = 3.0, PER = 3.8, END = 5.6
+  const T_END = COVER + games.length * PER
+  const seconds = r2(T_END + END)
+  await writeFile(join(HERE, `round-${round.seq}-preview.cues.json`), JSON.stringify({
+    seconds,
+    // The bed's tail, so its last chord still lands on the end card.
+    bed: ['bed-round.mp3', r2(Math.max(0, BED_SECONDS - seconds)), 1],
+    turns: [COVER, T_END].map(r2),
+    cards: games.map((_, i) => r2(COVER + i * PER + 1.05)),
+    cardGain: 0.5,
+    pops: games.map((_, i) => r2(COVER + i * PER + 0.32)),
+  }, null, 1))
+  console.log(`${name} preview (${round.status}): ${games.length} matchups, closes ${data.next.closes}`)
+  for (const g of games) console.log(`  (${g.a.seed}) ${g.a.name}, ${g.a.how}  vs  (${g.b.seed}) ${g.b.name}, ${g.b.how}`)
+  console.log('wrote', file)
+  process.exit(0)
 }
 
 const games = []
@@ -127,7 +207,6 @@ const nextPairs = []
 for (const m of matchups.filter((x) => next && x.round_id === next.id)) {
   if (m.entry_a_id && m.entry_b_id) nextPairs.push({ a: await pet(m.entry_a_id), b: await pet(m.entry_b_id) })
 }
-const config = JSON.parse(await readFile(join(HERE, '..', 'openround', 'openround.config.json'), 'utf8'))
 const data = {
   contest: contest.name,
   url: config.contestUrl,
@@ -158,8 +237,6 @@ await writeFile(join(HERE, file), src.replace('__DATA__', () => JSON.stringify(d
 // constants at the top of round.src.html's script; change both together.
 const COVER = 3.0, PER = 2.9, LINES = data.headlines.length * 1.3 + 1.9, END = 5.6
 const T_LINES = COVER + games.length * PER, T_END = T_LINES + LINES
-const r2 = (n) => Math.round(n * 100) / 100
-const BED_SECONDS = 38 // docs/video/audio/bed-round.mp3 (ElevenLabs, Dec. 9, 2026; not in git)
 const seconds = r2(T_END + END)
 await writeFile(join(HERE, `round-${round.seq}.cues.json`), JSON.stringify({
   seconds,

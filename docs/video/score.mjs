@@ -63,7 +63,7 @@ for (const video of process.argv.slice(2)) {
   const key = Object.keys(CUES).sort((a, b) => b.length - a.length).find((k) => name.startsWith(k))
   // The round results Reel (docs/video/round) writes its own cue sheet: its
   // length follows the number of matchups.
-  const round = name.match(/^round-\d+/)
+  const round = name.match(/^round-\d+(-preview)?/)
   const sheet = round && join(HERE, 'round', `${round[0]}.cues.json`)
   if (!key && !(sheet && existsSync(sheet))) throw new Error(`no cue sheet for ${name}`)
   const c = key ? CUES[key] : JSON.parse(readFileSync(sheet, 'utf8'))

@@ -42,7 +42,7 @@ img { display: block }
 .cover { left: 72px; right: 150px; top: 250px; gap: 20px }
 .cover .kicker { color: var(--sun) }
 .big { font: 900 168px/.9 var(--display); letter-spacing: -.045em }
-.big span { display: block }
+.big span { display: block; width: max-content }
 .big .hit { color: var(--sun) }
 .sub { font: 700 44px/1.2 var(--sans); color: #e7f1ee }
 
@@ -71,6 +71,13 @@ img { display: block }
 .v-line { font: 600 40px/1.25 var(--sans); color: #dcebe7 }
 .v-line b { font: 700 40px/1 var(--mono); color: #fff }
 .bit { position: absolute; left: 0; top: 0; width: 18px; height: 26px; border-radius: 4px; opacity: 0 }
+/* The preview (build.mjs --preview): nobody has a count yet, so a card carries the pet's town and the
+   block under the cards says how each one got here. */
+.pv .card { height: 640px }
+.tw { margin: 6px 0 0; font: 600 34px/1.2 var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pv .verdict { top: 1126px; gap: 16px }
+.v-how { font: 600 44px/1.22 var(--sans); color: #dcebe7 }
+.v-how b { font: 800 46px/1.2 var(--display); color: #fff }
 
 /* Three things to know */
 .h-head { left: 72px; right: 150px; top: 240px; gap: 12px }
@@ -107,13 +114,15 @@ img { display: block }
 const DATA = __DATA__;
 
 // ---- Timing: a cover, each matchup, the three things, what is open now. ----
-const COVER = 3.0, PER = 2.9, LINES = DATA.headlines.length * 1.3 + 1.9, END = 5.6, TURN = 0.6;
+// A preview (DATA.mode) has no counts to run and no headlines: each matchup holds longer instead.
+const PV = DATA.mode === 'preview';
+const COVER = 3.0, PER = PV ? 3.8 : 2.9, LINES = PV ? 0 : DATA.headlines.length * 1.3 + 1.9, END = 5.6, TURN = 0.6;
 const G = DATA.games.length;
 const T_LINES = COVER + G * PER, T_END = T_LINES + LINES;
 window.COMPOSITION = { width: 1080, height: 1920, fps: 30, duration: T_END + END };
 // Where the sound goes (docs/video/score.mjs reads these through build.mjs).
 window.CUES = {
-  turns: [COVER, T_LINES, T_END],
+  turns: PV ? [COVER, T_END] : [COVER, T_LINES, T_END],
   slams: DATA.games.map((_, i) => COVER + i * PER + 0.32),
   crowns: DATA.games.map((_, i) => COVER + i * PER + 1.72),
   pops: DATA.headlines.map((_, i) => T_LINES + 0.75 + i * 1.3),
@@ -158,7 +167,7 @@ const wallTiles = field.map((f, i) => { const n = img(f.src); n.style.cssText = 
 cover.appendChild(wall);
 cover.appendChild(el('div', 'wallfade'));
 const cv = el('div', 'abs stack cover');
-const cvH = el('h1', 'big'), cvA = el('span', null, DATA.label), cvB = el('span', 'hit', 'results');
+const cvH = el('h1', 'big'), cvA = el('span', null, DATA.label), cvB = el('span', 'hit', PV ? (DATA.open ? 'is open' : 'is next') : 'results');
 cvH.append(cvA, cvB);
 const cvS = el('p', 'sub', DATA.line);
 cv.append(el('p', 'kicker', DATA.contest), cvH, cvS);
@@ -167,7 +176,7 @@ cover.appendChild(cv);
 // Matchups: the first slides in over the cover, the rest cut in as their cards arrive.
 const games = DATA.games.map((g, i) => {
   const start = COVER + i * PER;
-  const s = scene('deep', start, start + PER, { cutIn: i > 0, cutOut: i < G - 1 });
+  const s = scene('deep' + (PV ? ' pv' : ''), start, start + PER, { cutIn: i > 0, cutOut: i < G - 1 });
   const pips = el('div', 'pips');
   const pip = DATA.games.map((_, j) => { const o = el('i'), f = el('b'); f.style.transform = 'scaleX(' + (j < i ? 1 : 0) + ')'; o.appendChild(f); pips.appendChild(o); return f; })[i];
   s.append(pips, el('p', 'abs kicker m-head', DATA.label + ' · matchup ' + (i + 1) + ' of ' + G));
@@ -179,7 +188,7 @@ const games = DATA.games.map((g, i) => {
     const card = el('div', 'card ' + k), ph = el('div', 'ph'), pic = img(g[k].src);
     ph.appendChild(pic);
     const crown = el('span', 'crown'); crown.innerHTML = CROWN;
-    const info = el('div', 'info'), ct = el('p', 'ct', '0');
+    const info = el('div', 'info'), ct = PV ? el('p', 'tw', g[k].town || '') : el('p', 'ct', '0');
     info.append(el('p', 'seed', 'No. ' + g[k].seed), el('p', 'nm', g[k].name), ct);
     card.append(ph, info, crown);
     grp.appendChild(card);
@@ -187,19 +196,25 @@ const games = DATA.games.map((g, i) => {
   }
   const vs = el('span', 'vs', 'vs'); grp.appendChild(vs);
   const bits = Array.from({ length: 30 }, (_, j) => { const b = el('span', 'bit'); b.style.background = BITS[j % BITS.length]; grp.appendChild(b); return b; });
-  const w = g[g.won], l = g[g.won === 'a' ? 'b' : 'a'];
   const verdict = el('div', 'abs stack verdict');
-  const line = el('p', 'v-line'); const score = el('b', null, fmt(w.votes) + '–' + fmt(l.votes));
-  line.append(score, ' over ' + l.name);
-  verdict.append(el('p', 'v-tag', g.upset ? 'Upset · No. ' + w.seed + ' over No. ' + l.seed : 'Advances'), el('p', 'v-name', w.name + (g.upset ? ' advances' : '')), line);
-  if (!g.upset) verdict.querySelector('.v-name').textContent = w.name;
+  let hows = [];
+  if (PV) {
+    verdict.append(el('p', 'v-tag', 'How they got here'));
+    hows = ['a', 'b'].map((k) => { const h = el('p', 'v-how'); h.append(el('b', null, g[k].name), ' ' + g[k].how); verdict.appendChild(h); return h; });
+  } else {
+    const w = g[g.won], l = g[g.won === 'a' ? 'b' : 'a'];
+    const line = el('p', 'v-line'); const score = el('b', null, fmt(w.votes) + '–' + fmt(l.votes));
+    line.append(score, ' over ' + l.name);
+    verdict.append(el('p', 'v-tag', g.upset ? 'Upset · No. ' + w.seed + ' over No. ' + l.seed : 'Advances'), el('p', 'v-name', w.name + (g.upset ? ' advances' : '')), line);
+    if (!g.upset) verdict.querySelector('.v-name').textContent = w.name;
+  }
   grp.appendChild(verdict);
   s.appendChild(grp);
-  return { g, start, sides, fill, split, vs, verdict, rays, bits, pip, grp };
+  return { g, start, sides, fill, split, vs, verdict, hows, rays, bits, pip, grp };
 });
 
-// Three things to know
-const lines = scene('deep', T_LINES, T_END);
+// Three things to know (a results Reel only)
+const lines = PV ? el('section') : scene('deep', T_LINES, T_END);
 const lh = el('div', 'abs stack h-head');
 lh.append(el('p', 'kicker', DATA.label), el('h2', 'h-title', ['One thing', 'Two things', 'Three things'][DATA.headlines.length - 1] + ' to know'));
 lines.appendChild(lh);
@@ -257,44 +272,47 @@ function seek(t) {
   for (const m of games) {
     const s = m.start;
     if (t < s - 0.1 || t > s + PER + TURN + 0.1) continue;
-    const g = m.g, inA = p(t, s + 0.02, s + 0.5, BACK), k = p(t, s + 0.6, s + 1.6, INOUT), done = p(t, s + 1.7, s + 2.15), exit = m === games[G - 1] ? 0 : p(t, s + PER - 0.26, s + PER, INOUT);
+    const g = m.g, inA = p(t, s + 0.02, s + 0.5, BACK), k = PV ? 0 : p(t, s + 0.6, s + 1.6, INOUT), done = PV ? 0 : p(t, s + 1.7, s + 2.15), exit = m === games[G - 1] ? 0 : p(t, s + PER - 0.26, s + PER, INOUT);
     m.pip.style.transform = 'scaleX(' + p(t, s, s + PER, LIN).toFixed(4) + ')';
     m.grp.style.opacity = (1 - exit).toFixed(3);
     m.grp.style.transform = 'translateY(' + (-70 * exit).toFixed(1) + 'px) scale(' + lerp(1, 0.97, exit).toFixed(4) + ')';
     // Both counts climb together to the final figures: no lead changes are invented.
     const a = g.a.votes * k, b = g.b.votes * k;
-    m.sides.a.ct.textContent = fmt(a);
-    m.sides.b.ct.textContent = fmt(b);
+    if (!PV) { m.sides.a.ct.textContent = fmt(a); m.sides.b.ct.textContent = fmt(b); }
     m.fill.style.transform = 'scaleX(' + lerp(0.5, g.a.votes + g.b.votes ? g.a.votes / (g.a.votes + g.b.votes) : 0.5, k).toFixed(4) + ')';
-    m.split.style.opacity = (p(t, s + 0.45, s + 0.7) * (1 - done)).toFixed(3);
+    m.split.style.opacity = PV ? 0 : (p(t, s + 0.45, s + 0.7) * (1 - done)).toFixed(3);
     const pop = p(t, s + 0.3, s + 0.62, BACK);
     m.vs.style.opacity = (p(t, s + 0.3, s + 0.4) * (1 - done)).toFixed(3);
     m.vs.style.transform = 'scale(' + (lerp(0.2, 1, pop) * lerp(1, 0.4, done)).toFixed(4) + ') rotate(' + lerp(-30, 0, pop).toFixed(2) + 'deg)';
     const shake = Math.sin((t - s - 0.42) * 60) * 7 * (1 - p(t, s + 0.42, s + 0.7, LIN)) * (t > s + 0.42 ? 1 : 0);
     for (const side of ['a', 'b']) {
-      const x = m.sides[side], won = g.won === side, dir = side === 'a' ? -1 : 1;
+      const x = m.sides[side], won = PV || g.won === side, dir = side === 'a' ? -1 : 1;
       const enter = (1 - inA) * dir * 640;
-      const dx = won ? -dir * 224 * done : dir * 760 * done;
-      const rot = lerp(dir * 9, dir * 1.6, inA) * (1 - done) + (won ? 0 : dir * 8 * done);
+      // In a preview both stay, and stand square so neither card covers the other's name.
+      const dx = PV ? 0 : won ? -dir * 224 * done : dir * 760 * done;
+      const rot = lerp(dir * 9, PV ? 0 : dir * 1.6, inA) * (1 - done) + (won ? 0 : dir * 8 * done);
       x.card.style.zIndex = won ? 3 : 1;
       x.card.style.opacity = (p(t, s, s + 0.18) * (won ? 1 : 1 - p(t, s + 1.9, s + 2.15))).toFixed(3);
       x.card.style.transform = 'translate(' + (enter + dx).toFixed(1) + 'px,' + shake.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + (won ? lerp(1, 1.1, p(t, s + 1.7, s + 2.2, BACK)) : 1).toFixed(4) + ')';
       x.pic.style.transform = 'scale(' + lerp(1.12, 1, p(t, s, s + PER, LIN)).toFixed(4) + ')';
-      x.crown.style.opacity = won ? p(t, s + 1.72, s + 1.85).toFixed(3) : 0;
+      x.crown.style.opacity = won && !PV ? p(t, s + 1.72, s + 1.85).toFixed(3) : 0;
       x.crown.style.transform = 'translateY(' + lerp(-90, 0, p(t, s + 1.72, s + 2.15, BACK)).toFixed(1) + 'px) rotate(' + lerp(-18, 0, p(t, s + 1.72, s + 2.15, BACK)).toFixed(2) + 'deg)';
     }
-    m.rays.style.opacity = (done * 0.9).toFixed(3);
+    m.rays.style.opacity = (PV ? p(t, s + 0.5, s + 1.3) * 0.55 : done * 0.9).toFixed(3);
     m.rays.style.transform = 'rotate(' + ((t - s) * 14).toFixed(2) + 'deg)';
     // Paper, thrown from the winner's card: each piece's path comes from its index.
     const tau = t - (s + 1.74);
     m.bits.forEach((bit, j) => {
-      if (tau <= 0 || tau > 1.3) { bit.style.opacity = 0; return; }
+      if (PV || tau <= 0 || tau > 1.3) { bit.style.opacity = 0; return; }
       const ang = -Math.PI / 2 + ((j * 0.618034) % 1 - 0.5) * 2.6, v = 620 + ((j * 97) % 420);
       const x = 501 + Math.cos(ang) * v * tau, y = 670 + Math.sin(ang) * v * tau + 900 * tau * tau;
       bit.style.opacity = (1 - p(tau, 0.8, 1.3, LIN)).toFixed(3);
       bit.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + (j * 47 + tau * (300 + j * 23)).toFixed(1) + 'deg)';
     });
-    arrive(m.verdict, p(t, s + 1.85, s + 2.3), 46);
+    if (PV) {
+      arrive(m.verdict, p(t, s + 0.9, s + 1.3), 0);
+      m.hows.forEach((h, j) => arrive(h, p(t, s + 1.05 + j * 0.35, s + 1.55 + j * 0.35), 36));
+    } else arrive(m.verdict, p(t, s + 1.85, s + 2.3), 46);
   }
 
   // Three things, one after another
@@ -325,6 +343,9 @@ window.ready = (async () => {
   await Promise.all([...document.images].map((i) => i.decode().catch(() => null)));
   // Measured once, before any transform: the pairs sit under the headline, the rest under the pairs.
   const stageTop = stage.getBoundingClientRect().top;
+  // A long round name ("Championship") is set smaller, never clipped.
+  const widest = Math.max(cvA.getBoundingClientRect().width, cvB.getBoundingClientRect().width);
+  if (widest > cv.clientWidth) cvH.style.fontSize = Math.floor(168 * cv.clientWidth / widest) + 'px';
   let y = es.getBoundingClientRect().bottom - stageTop + 34;
   if (pairsEl) { pairsEl.style.top = y + 'px'; y += Math.ceil(pairEls.length / 2) * 282 + 8; }
   eWhen.style.top = y + 'px';
