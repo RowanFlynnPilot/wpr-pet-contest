@@ -328,10 +328,16 @@ test("create-checkout: validates before Stripe is ever called", async () => {
 
 test("create-checkout: one connection is rate-limited", async () => {
   await rest("rate_limits?hits=gte.0", { method: "DELETE" });
+  // The limiter counts in fixed 10-minute windows (hit_rate_limit, 0012), and
+  // the burst takes about six seconds. When it straddles a window's edge the
+  // count starts again, so the refusal comes later, after a full 30 in the
+  // new window: never before the 31st call, never after the 61st.
   const statuses = [];
-  for (let i = 0; i < 31; i++) statuses.push((await call("create-checkout", {})).status);
-  assert.ok(statuses.slice(0, 30).every((s) => s === 400), "the first 30 get as far as validation");
-  assert.equal(statuses[30], 429);
+  while (statuses.length < 61 && statuses.at(-1) !== 429) statuses.push((await call("create-checkout", {})).status);
+  const allowed = statuses.slice(0, -1);
+  assert.equal(statuses.at(-1), 429, `no refusal in ${statuses.length} calls`);
+  assert.ok(allowed.every((s) => s === 400), "every call before the refusal gets as far as validation");
+  assert.ok(allowed.length >= 30, `refused after only ${allowed.length} calls`);
   await rest("rate_limits?hits=gte.0", { method: "DELETE" });
 });
 
