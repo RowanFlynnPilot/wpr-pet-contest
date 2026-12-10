@@ -32,10 +32,17 @@ describe('finalHour', () => {
 
 describe('tooClose', () => {
   const st = (a, b, over = {}) => ({ a: { entry: {}, votes: a }, b: { entry: {}, votes: b }, winner: null, ...over })
-  it('flags a matchup within ten votes, either way', () => {
-    expect(tooClose(st(100, 110))).toBe(true)
-    expect(tooClose(st(110, 100))).toBe(true)
-    expect(tooClose(st(100, 111))).toBe(false)
+  it('flags a matchup within 50 votes, or a tenth of its votes, either way', () => {
+    expect(tooClose(st(100, 150))).toBe(true)
+    expect(tooClose(st(150, 100))).toBe(true)
+    expect(tooClose(st(430, 456))).toBe(true)
+    expect(tooClose(st(420, 377))).toBe(true)
+    expect(tooClose(st(100, 151))).toBe(false)
+    expect(tooClose(st(133, 92))).toBe(true)
+    expect(tooClose(st(274, 88))).toBe(false)
+    // A tenth of the votes, once that is more than 50.
+    expect(tooClose(st(1000, 1200))).toBe(true)
+    expect(tooClose(st(1000, 1230))).toBe(false)
     expect(tooClose(st(0, 0))).toBe(true)
   })
   it('never a decided matchup or one missing a pet', () => {
