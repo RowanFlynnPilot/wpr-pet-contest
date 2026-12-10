@@ -746,6 +746,15 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .race-stats dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .race-stats { grid-template-columns: 1fr; } .race-stats > div, .race-stats > .half { grid-column: auto; } .race-stats > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .race-stats dd { margin: 0; text-align: right; } }
 @media (prefers-reduced-motion: reduce) { .final-dot { animation: none; } }
+/* The last ten minutes: the strip turns red and its clock beats; a close matchup pulses. */
+.bonus-bar.final-hour.final-minutes { background: var(--danger); }
+.bonus-bar.final-hour.final-minutes strong, .bonus-bar.final-hour.final-minutes a { color: #fff; }
+.bonus-bar.final-hour.final-minutes .final-dot { background: #fff; animation-duration: 0.7s; }
+.bonus-bar.final-hour.final-minutes .countdown-inline { display: inline-block; font-size: 1.12em; animation: clock-beat 1s var(--ease) infinite; }
+@keyframes clock-beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.09); } }
+.matchup.is-final { animation: final-card 1.6s ease-in-out infinite; }
+@keyframes final-card { 0%, 100% { box-shadow: 0 0 0 0 rgba(244, 185, 66, 0); } 50% { box-shadow: 0 0 0 5px rgba(244, 185, 66, 0.45); } }
+@media (prefers-reduced-motion: reduce) { .bonus-bar.final-hour.final-minutes .countdown-inline, .matchup.is-final { animation: none; } }
 
 /* The results reveal (components/ResultsReveal.jsx): a finished round, one matchup at a time. */
 .results-card {
