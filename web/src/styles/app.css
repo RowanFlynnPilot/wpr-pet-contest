@@ -1865,3 +1865,7 @@ html.is-embedded .toast { position: absolute; top: 12px; bottom: auto; }
 
 /* "1,200 votes" stays on one line in a narrow frame; the bonus tag wraps instead. */
 .pack-count { white-space: nowrap; }
+
+/* Home's matchups for the round. Pairs: at most two columns, one on a phone. */
+.matchup-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.matchup-grid.is-pairs { grid-template-columns: repeat(auto-fit, minmax(max(260px, 34%), 1fr)); }
