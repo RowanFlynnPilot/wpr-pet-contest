@@ -29,6 +29,24 @@ export function roundSummary(standings) {
   }
 }
 
+// The round's three stories, for the recap tiles: the narrowest finish, the
+// biggest upset (by how far apart the seeds were) and the pet with the most
+// votes. Each names its matchup's winner and loser. Fewer than two matchups
+// is a score, not a recap.
+export function roundHeadlines(standings) {
+  if (standings.length < 2) return []
+  const sides = (s) => (s.winner === s.a.id ? { won: s.a, lost: s.b } : { won: s.b, lost: s.a })
+  const out = []
+  const closest = [...standings].sort((x, y) => Math.abs(x.a.votes - x.b.votes) - Math.abs(y.a.votes - y.b.votes))[0]
+  out.push({ kind: 'closest', ...sides(closest), margin: Math.abs(closest.a.votes - closest.b.votes) })
+  const upsets = standings.filter((s) => isUpset(s)).map(sides)
+  if (upsets.length) out.push({ kind: 'upset', ...upsets.sort((x, y) => y.won.seed - y.lost.seed - (x.won.seed - x.lost.seed))[0] })
+  const most = standings.map(sides).sort((x, y) => Math.max(y.won.votes, y.lost.votes) - Math.max(x.won.votes, x.lost.votes))[0]
+  const top = most.won.votes >= most.lost.votes ? most.won : most.lost
+  out.push({ kind: 'most', ...most, top })
+  return out
+}
+
 // Both counts climbing at the same pace, so the pet with fewer stops first
 // and the winner keeps going: where each stands `p` (0 to 1) of the way.
 export function countAt(a, b, p) {

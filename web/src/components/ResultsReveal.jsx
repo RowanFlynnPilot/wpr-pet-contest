@@ -3,7 +3,7 @@ import { useBracket } from '../lib/data.js'
 import { apCount, apWhen, capFirst, fmtInt, plural } from '../lib/format.js'
 import { useReducedMotion } from '../lib/hooks.js'
 import { isUpset, matchupStanding } from '../lib/rank.js'
-import { countAt, revealRound, roundSummary } from '../lib/reveal.js'
+import { countAt, revealRound, roundSummary, roundHeadlines } from '../lib/reveal.js'
 import { roundLabel } from '../lib/rounds.js'
 import { useContest } from './ContestContext.jsx'
 import { FaceOff } from './FaceOff.jsx'
@@ -240,6 +240,7 @@ export function ResultsCard({ byId }) {
   if (!round || !standings.length) return null
   const label = roundLabel(round.seq, c.bracketSize)
   const sum = roundSummary(standings)
+  const heads = roundHeadlines(standings)
   // A round of one matchup (the Championship) is its score, not a tally.
   const s0 = standings[0]
   const only = standings.length === 1 ? (s0.winner === s0.a.id ? { won: s0.a, lost: s0.b } : { won: s0.b, lost: s0.a }) : null
@@ -261,6 +262,27 @@ export function ResultsCard({ byId }) {
       <button type="button" className="btn btn-sun" onClick={() => setOpen(true)}>
         Watch the results
       </button>
+      {heads.length > 0 && (
+        <ul className="results-tiles">
+          {heads.map((h) => {
+            const face = h.kind === 'most' ? h.top : h.won
+            return (
+              <li key={h.kind} className={`results-tile ${h.kind}`}>
+                <PetPhoto entry={face.entry} width={96} square alt="" />
+                <span className="results-tile-text">
+                  <span className="results-tile-label">{h.kind === 'closest' ? 'Closest finish' : h.kind === 'upset' ? 'Biggest upset' : 'Most votes'}</span>
+                  <a href={`#/pet/${face.entry.id}`}>{face.entry.pet_name}</a>
+                  <span className="results-tile-line">
+                    {h.kind === 'closest' && `beat ${h.lost.entry.pet_name} by ${plural(h.margin, 'vote')}`}
+                    {h.kind === 'upset' && `No. ${h.won.seed} over No. ${h.lost.seed} ${h.lost.entry.pet_name}`}
+                    {h.kind === 'most' && `${fmtInt(face.votes)} votes`}
+                  </span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
       {open && <RevealModal round={round} byId={byId} onClose={() => setOpen(false)} />}
     </section>
   )

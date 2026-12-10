@@ -766,6 +766,18 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .results-text { flex: 1 1 220px; min-width: 0; }
 .results-text h2 { font-size: 22px; color: #fff; }
 .results-text p { margin: 3px 0 0; font-size: 14.5px; color: var(--board-text); }
+/* The round's three stories, under the summary (lib/reveal.js roundHeadlines). */
+.results-tiles { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+.results-tile { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); animation: slot-in 420ms var(--ease) both; }
+.results-tile:nth-child(2) { animation-delay: 90ms; }
+.results-tile:nth-child(3) { animation-delay: 180ms; }
+.results-tile .photo { flex: none; width: 44px; border-radius: 10px; }
+.results-tile.upset .photo { box-shadow: 0 0 0 2px var(--sun); }
+.results-tile-text { display: grid; min-width: 0; line-height: 1.2; }
+.results-tile-label { font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sun); }
+.results-tile a { color: #fff; font-family: var(--display); font-weight: 650; font-size: 16px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.results-tile-line { font-size: 13px; color: var(--board-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .results-tile { animation: none; } }
 .reveal-board .sb-digits { transition: none; }
 .reveal-result { min-height: 58px; margin-top: 12px; text-align: center; }
 .reveal-winner { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-family: var(--display); font-size: clamp(22px, 6vw, 28px); font-weight: 700; line-height: 1.1; color: var(--sun); animation: reveal-stamp 520ms var(--ease) both; }
