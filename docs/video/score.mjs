@@ -11,7 +11,7 @@
 // with ElevenLabs, Nov. 10, 2026; not in git). Cue times follow the
 // compositions' own timelines; change both together.
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -61,8 +61,12 @@ const CUES = {
 for (const video of process.argv.slice(2)) {
   const name = basename(video, '.mp4')
   const key = Object.keys(CUES).sort((a, b) => b.length - a.length).find((k) => name.startsWith(k))
-  if (!key) throw new Error(`no cue sheet for ${name}`)
-  const c = CUES[key]
+  // The round results Reel (docs/video/round) writes its own cue sheet: its
+  // length follows the number of matchups.
+  const round = name.match(/^round-\d+/)
+  const sheet = round && join(HERE, 'round', `${round[0]}.cues.json`)
+  if (!key && !(sheet && existsSync(sheet))) throw new Error(`no cue sheet for ${name}`)
+  const c = key ? CUES[key] : JSON.parse(readFileSync(sheet, 'utf8'))
   const [bed, skip, tempo] = c.bed
   // Inputs: the bed, then one input per effect, delayed to its cue. Levels
   // are relative to the bed, which mix.mjs then plays at 1.0.

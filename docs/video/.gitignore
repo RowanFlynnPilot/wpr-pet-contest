@@ -9,3 +9,5 @@ entrants/entrants-*.html
 openround/openround-*.html
 history/history*.html
 !history/history.src.html
+round/round-*.html
+round/round-*.cues.json

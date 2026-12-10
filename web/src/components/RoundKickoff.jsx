@@ -56,7 +56,7 @@ export default function RoundKickoff({ byId }) {
       <ol className="kickoff-pairs">
         {pairs.map((p, i) => (
           <li key={p.id} style={{ '--i': i }}>
-            <a href="#/bracket" aria-label={`${p.a.pet_name} versus ${p.b.pet_name}`}>
+            <a href={`#/bracket?m=${p.id}`} aria-label={`${p.a.pet_name} versus ${p.b.pet_name}`}>
               <span className="kickoff-faces" aria-hidden="true">
                 <span className="kickoff-face a">
                   <PetPhoto entry={p.a} width={160} square alt="" />

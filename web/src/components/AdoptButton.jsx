@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from '../lib/hooks.js'
 import { NEWSROOM } from '../config.js'
 import { fetchFeaturedAdoptable } from '../lib/api.js'
+import { handOff } from '../lib/adoptHandoff.js'
 import { track } from '../lib/analytics.js'
 import { APP_BASE } from '../lib/env.js'
 import { fmtInt } from '../lib/format.js'
@@ -87,7 +88,10 @@ function Showcase({ pool, total, url, region, className, innerRef }) {
               href={petHref(pet) || url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => track('Adopt Button', { pet: pet.name, to: petHref(pet) ? 'pet' : 'all' })}
+              onClick={() => {
+                handOff(pet)
+                track('Adopt Button', { pet: pet.name, to: petHref(pet) ? 'pet' : 'all' })
+              }}
             >
               <span className="adopt-pet-photo">
                 <img src={bigPhoto(pet.photo)} alt="" width="280" height="280" loading="lazy" decoding="async" />
@@ -177,7 +181,10 @@ export default function AdoptButton({ className = '' }) {
         href={profile || url}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => track('Adopt Button', { pet: pet?.name || 'none', to: profile ? 'pet' : 'all' })}
+        onClick={() => {
+          if (profile) handOff(pet)
+          track('Adopt Button', { pet: pet?.name || 'none', to: profile ? 'pet' : 'all' })
+        }}
       >
         <span className="adopt-button-photo">
           {pet?.photo && !photoFailed ? (
