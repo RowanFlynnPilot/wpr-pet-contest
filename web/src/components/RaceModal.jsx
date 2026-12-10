@@ -1,4 +1,4 @@
-import { apWhen } from '../lib/format.js'
+import { apWhen, plural } from '../lib/format.js'
 import { roundLabel } from '../lib/rounds.js'
 import { useContest } from './ContestContext.jsx'
 import { FaceOff, UpsetLamp } from './FaceOff.jsx'
@@ -39,6 +39,13 @@ export default function RaceModal({ st, round, live, onClose }) {
         <FaceOff a={st.a} b={st.b} leading={st.leader === 'a'} />
         <RaceChart round={round} a={st.a} b={st.b} now={c.now} detail />
       </Scoreboard>
+      {live && !decided && (
+        <p className="race-need">
+          {st.tied
+            ? `Level on votes. ${(st.leader === 'a' ? st.a : st.b).entry.pet_name} is through on the tiebreak as the better seed; one vote changes it.`
+            : `${(st.leader === 'a' ? st.b : st.a).entry.pet_name} needs ${plural(st.toTake, 'vote')} to take the lead.`}
+        </p>
+      )}
       {live && (
         <div className="race-modal-vote">
           <a className="btn btn-primary" href={`#/pet/${st.a.entry.id}`}>

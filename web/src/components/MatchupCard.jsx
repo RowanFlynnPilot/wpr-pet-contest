@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { finalHour, tooClose } from '../lib/finalHour.js'
-import { fmtInt } from '../lib/format.js'
+import { useRoundHourly } from '../lib/data.js'
+import { apTime, fmtInt } from '../lib/format.js'
+import { recentSince, recentVotes } from '../lib/race.js'
 import { useLeadChange } from '../lib/leadChange.js'
 import { isUpset, matchupStanding } from '../lib/rank.js'
 import { Check } from './Icons.jsx'
@@ -14,7 +16,7 @@ import VoteButton from './VoteButton.jsx'
 // approved entry is loaded). "TBD" is only for a slot not yet decided.
 const sideName = (side) => side.entry?.pet_name || (side.id ? 'Removed' : 'TBD')
 
-function Side({ side, cls, share, showVotes, seedOverride }) {
+function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '' }) {
   const e = side.entry
   return (
     <div className={`matchup-side ${cls}`}>
@@ -33,6 +35,12 @@ function Side({ side, cls, share, showVotes, seedOverride }) {
       </span>
       {showVotes && (
         <span className="matchup-votes">
+          {recent > 0 && (
+            <span className="matchup-recent" title={`${fmtInt(recent)} since ${since}`}>
+              +{fmtInt(recent)}
+              <span className="sr-only"> since {since}, of </span>
+            </span>
+          )}
           {fmtInt(side.votes)}
           <span className="sr-only"> votes</span>
         </span>
@@ -50,6 +58,11 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   // Before the early returns below, as hooks must be: the lead changing
   // hands on a live card lights it for a few seconds.
   const now = matchup && !projected ? matchupStanding(matchup, totals || new Map(), byId) : null
+  // On a live card, each pet's votes lately (lib/race.js): who is coming.
+  const hourly = useRoundHourly(live ? round : null)
+  const lately = recentSince(c.now)
+  const since = apTime(new Date(lately))
+  const recent = (id) => (live ? recentVotes(hourly, id, lately) : 0)
   const flipped = useLeadChange(matchup?.id || null, now ? now[now.leader].id : null, now ? now.a.votes + now.b.votes : 0, live && !now?.winner)
   if (projected) {
     const a = { entry: byId.get(projected.a.id), votes: 0 }
@@ -104,8 +117,8 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
           )}
         </div>
       )}
-      <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} />
-      <Side side={s.b} cls={cls('b')} share={share(s.b.votes)} showVotes={live || decided} />
+      <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} recent={recent(s.a.id)} since={since} />
+      <Side side={s.b} cls={cls('b')} share={share(s.b.votes)} showVotes={live || decided} recent={recent(s.b.id)} since={since} />
       {walkover && (
         <p className="matchup-foot small muted" style={{ margin: 0 }}>
           {remaining.pet_name} advances: its opponent is out of the contest.

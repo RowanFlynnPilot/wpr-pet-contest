@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayStarts, monotonePath, raceSeries } from '../src/lib/race.js'
+import { dayStarts, monotonePath, raceSeries, recentSince, recentVotes, roundPulse } from '../src/lib/race.js'
 
 const HOUR = 3600e3
 const from = Date.UTC(2026, 11, 6, 2) // Sat., Dec. 5, 8 p.m. Central
@@ -81,5 +81,40 @@ describe('monotonePath', () => {
   it('handles one point and none', () => {
     expect(monotonePath([])).toBe('')
     expect(monotonePath([{ x: 1, y: 2 }])).toBe('M1.0 2.0')
+  })
+})
+
+describe('the wider figures', () => {
+  const hourly = new Map([
+    ['a', [h(0, 5), h(10, 20)]],
+    ['b', [h(1, 8), h(4, 2)]],
+    ['c', [h(18, 3)]],
+    ['d', [h(19, 9)]],
+  ])
+  const now = from + 20 * HOUR
+  it('says how long each pet led and the biggest hour', () => {
+    const r = raceSeries(hourly, 'a', 'b', { from, to, now })
+    // a from hour 1 to 2 and from 11 on; b from 2 to 11.
+    expect(r.led).toEqual({ a: 11 * HOUR, b: 9 * HOUR })
+    expect(r.bigHour).toEqual({ side: 'a', votes: 20, t: from + 10 * HOUR })
+  })
+  it('counts votes since the top of the hour before this one', () => {
+    const since = recentSince(now + 25 * 60e3)
+    expect(since).toBe(from + 19 * HOUR)
+    expect(recentVotes(hourly, 'd', since)).toBe(9)
+    expect(recentVotes(hourly, 'c', since)).toBe(0)
+    expect(recentVotes(null, 'c', since)).toBe(0)
+  })
+  it('sums a round up', () => {
+    const side = (id, votes) => ({ id, votes, entry: {} })
+    const standings = [
+      { a: side('a', 25), b: side('b', 10), winner: null },
+      { a: side('c', 3), b: side('d', 9), winner: null },
+    ]
+    const p = roundPulse(hourly, standings, { from, to, now: now + 25 * 60e3 })
+    expect(p.votes).toBe(47)
+    expect(p.recent).toBe(9)
+    expect(p.changes).toBe(3)
+    expect(p.closest.gap).toBe(6)
   })
 })
