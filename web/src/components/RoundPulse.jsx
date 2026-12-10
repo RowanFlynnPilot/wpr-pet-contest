@@ -3,6 +3,7 @@ import { useBracket, useRoundHourly } from '../lib/data.js'
 import { apTime, fmtInt } from '../lib/format.js'
 import { matchupStanding } from '../lib/rank.js'
 import { roundPulse } from '../lib/race.js'
+import { useRollingNumber } from '../lib/hooks.js'
 import { useContest } from './ContestContext.jsx'
 
 // A live bracket round at a glance, over its matchups: the votes so far,
@@ -21,24 +22,28 @@ export default function RoundPulse({ round, byId }) {
       .filter((s) => s.a.entry && s.b.entry)
     return roundPulse(hourly, standings, { from: new Date(round.opens_at).getTime(), to: new Date(round.closes_at).getTime(), now: minute })
   }, [matchups, totalsByRound, byId, hourly, round, minute])
+  // The figures roll in when the strip appears, and to each new count after.
+  const votes = useRollingNumber(pulse.votes, { from: 0 })
+  const recent = useRollingNumber(pulse.recent, { from: 0 })
+  const changes = useRollingNumber(pulse.changes, { from: 0 })
   if (!pulse.votes) return null
   const cl = pulse.closest
   return (
     <dl className="pulse" aria-label="The round so far">
       <div>
         <dt>Votes this round</dt>
-        <dd className="n">{fmtInt(pulse.votes)}</dd>
+        <dd className="n">{fmtInt(votes)}</dd>
       </div>
       <div>
         <dt>Since {apTime(new Date(pulse.since))}</dt>
         <dd className="n">
           {pulse.recent > 0 ? '+' : ''}
-          {fmtInt(pulse.recent)}
+          {fmtInt(recent)}
         </dd>
       </div>
       <div>
         <dt>Lead changes</dt>
-        <dd className="n">{fmtInt(pulse.changes)}</dd>
+        <dd className="n">{fmtInt(changes)}</dd>
       </div>
       {cl && (
         <div className="wide">
