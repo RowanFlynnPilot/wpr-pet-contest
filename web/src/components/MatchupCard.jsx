@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { finalHour, tooClose } from '../lib/finalHour.js'
-import { useRoundHourly } from '../lib/data.js'
+import { useBracket, useRoundHourly } from '../lib/data.js'
 import { apTime, fmtInt } from '../lib/format.js'
-import { recentSince, recentVotes } from '../lib/race.js'
+import { hottestMatchup, recentSince, recentVotes } from '../lib/race.js'
 import { useLeadChange } from '../lib/leadChange.js'
 import { isUpset, matchupStanding } from '../lib/rank.js'
 import { Check } from './Icons.jsx'
@@ -63,6 +63,11 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   const lately = recentSince(c.now)
   const since = apTime(new Date(lately))
   const recent = (id) => (live ? recentVotes(hourly, id, lately) : 0)
+  // The busiest matchup of the round lately wears a lamp. The same stores
+  // the bracket already polls: no extra requests.
+  const { matchups: all } = useBracket(live ? c.rounds : [], { openRoundId: c.phase === 'voting' ? c.round?.id : null })
+  const roundId = round?.id
+  const hottest = live && roundId ? hottestMatchup(hourly, all.filter((m) => m.round_id === roundId), lately) : null
   const flipped = useLeadChange(matchup?.id || null, now ? now[now.leader].id : null, now ? now.a.votes + now.b.votes : 0, live && !now?.winner)
   if (projected) {
     const a = { entry: byId.get(projected.a.id), votes: 0 }
@@ -93,30 +98,11 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   // In the round's final hour, a matchup a few votes apart says so.
   const close = live && Boolean(finalHour(c)) && tooClose(s)
   // The race hour by hour, on a card of its own, once there is one to show.
+  const hot = live && !decided && hottest?.id === matchup.id
+  const lit = upset || close || flipped || hot
   const hasRace = (live || decided) && s.a.entry && s.b.entry && round?.opens_at && total > 0
   return (
-    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
-      {(upset || close || flipped) && (
-        <div className="matchup-head">
-          {flipped && (
-            <span role="status">
-              <Lamp on sr={`Lead change: ${sideName(s[s.leader])} goes in front.`}>
-                Lead change
-              </Lamp>
-            </span>
-          )}
-          {close && (
-            <Lamp on sr="Too close to call: a few votes apart in the final hour.">
-              Too close to call
-            </Lamp>
-          )}
-          {upset && (
-            <Lamp on sr={decided ? 'Upset: the lower seed won.' : 'Upset: the lower seed leads.'}>
-              {decided ? 'Upset' : 'Upset alert'}
-            </Lamp>
-          )}
-        </div>
-      )}
+    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${hot ? ' is-hot' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
       <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} recent={recent(s.a.id)} since={since} />
       <Side side={s.b} cls={cls('b')} share={share(s.b.votes)} showVotes={live || decided} recent={recent(s.b.id)} since={since} />
       {walkover && (
@@ -124,11 +110,45 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
           {remaining.pet_name} advances: its opponent is out of the contest.
         </p>
       )}
-      {hasRace && (
-        <button type="button" className="matchup-race" onClick={() => setRacing(true)}>
-          {decided ? 'How it was won' : 'The race so far'}
-          <span className="sr-only">: {names}</span>
-        </button>
+      {/* The race link and the lamps share a row, so a lit lamp never makes
+          one card of a row taller than its neighbours. */}
+      {(hasRace || lit) && (
+        <div className="matchup-meta">
+          {hasRace && (
+            <button type="button" className="matchup-race" onClick={() => setRacing(true)}>
+              {decided ? 'How it was won' : 'The race so far'}
+              <span className="sr-only">: {names}</span>
+            </button>
+          )}
+          {lit && (
+            <div className="matchup-head">
+              {flipped && (
+                <span role="status">
+                  <Lamp on sr={`Lead change: ${sideName(s[s.leader])} goes in front.`}>
+                    Lead change
+                  </Lamp>
+                </span>
+              )}
+              {hot && (
+                <span className="lamp-hot">
+                  <Lamp on sr={`Heating up: ${fmtInt(hottest.votes)} votes since ${since}, the most of any matchup.`}>
+                    Heating up
+                  </Lamp>
+                </span>
+              )}
+              {close && (
+                <Lamp on sr="Too close to call: a few votes apart in the final hour.">
+                  Too close to call
+                </Lamp>
+              )}
+              {upset && (
+                <Lamp on sr={decided ? 'Upset: the lower seed won.' : 'Upset: the lower seed leads.'}>
+                  {decided ? 'Upset' : 'Upset alert'}
+                </Lamp>
+              )}
+            </div>
+          )}
+        </div>
       )}
       {racing && <RaceModal st={s} round={round} live={live} onClose={() => setRacing(false)} />}
       {live && s.a.entry && s.b.entry && (

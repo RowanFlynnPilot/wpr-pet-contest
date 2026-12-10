@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayStarts, monotonePath, raceSeries, recentSince, recentVotes, roundPulse } from '../src/lib/race.js'
+import { dayStarts, monotonePath, raceSeries, hottestMatchup, recentSince, recentVotes, roundPulse } from '../src/lib/race.js'
 
 const HOUR = 3600e3
 const from = Date.UTC(2026, 11, 6, 2) // Sat., Dec. 5, 8 p.m. Central
@@ -116,5 +116,25 @@ describe('the wider figures', () => {
     expect(p.recent).toBe(9)
     expect(p.changes).toBe(3)
     expect(p.closest.gap).toBe(6)
+  })
+})
+
+describe('the matchup heating up', () => {
+  const since = from + 19 * HOUR
+  const m = (id, a, b, w = null) => ({ id, entry_a_id: a, entry_b_id: b, winner_entry_id: w })
+  const hourly = new Map([
+    ['a', [h(19, 8), h(2, 50)]],
+    ['b', [h(20, 6)]],
+    ['c', [h(19, 9)]],
+    ['d', [h(19, 3)]],
+  ])
+  it('is the one with the most votes lately', () => {
+    expect(hottestMatchup(hourly, [m(1, 'a', 'b'), m(2, 'c', 'd')], since)).toEqual({ id: 1, votes: 14 })
+  })
+  it('needs enough votes, an open matchup, and no tie for the most', () => {
+    expect(hottestMatchup(hourly, [m(2, 'c', 'e')], since)).toBe(null)
+    expect(hottestMatchup(hourly, [m(1, 'a', 'b', 'a'), m(2, 'c', 'd')], since)).toEqual({ id: 2, votes: 12 })
+    expect(hottestMatchup(hourly, [m(1, 'a', 'b'), m(3, 'a', 'b')], since)).toBe(null)
+    expect(hottestMatchup(null, [m(1, 'a', 'b')], since)).toBe(null)
   })
 })
