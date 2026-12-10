@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { finalHour, tooClose } from '../src/lib/finalHour.js'
+import { finalHour, finalMinutes, tooClose } from '../src/lib/finalHour.js'
 import { raceSeries } from '../src/lib/race.js'
 
 const closes = '2026-12-14T02:00:00Z'
 const at = (minutesLeft, over = {}) => ({ phase: 'voting', round: { closes_at: closes }, now: new Date(closes).getTime() - minutesLeft * 60e3, ...over })
+
+describe('finalMinutes', () => {
+  it('runs for the last ten minutes only', () => {
+    expect(finalMinutes(at(11))).toBeNull()
+    expect(finalMinutes(at(10))).toBe(closes)
+    expect(finalMinutes(at(1))).toBe(closes)
+    expect(finalMinutes(at(0))).toBeNull()
+    expect(finalMinutes(at(5, { phase: 'counting' }))).toBeNull()
+  })
+})
 
 describe('finalHour', () => {
   it('runs for the last 60 minutes of voting and no longer', () => {

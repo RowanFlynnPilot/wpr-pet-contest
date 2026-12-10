@@ -9,6 +9,7 @@ import { andList, apTime, fmtInt, fmtMoney, formatCountdown } from '../lib/forma
 import { defaultPack, formatPerVote, orderPacksForDisplay, savingsPct, shelterCents, votesWithBonus } from '../lib/packs.js'
 import { attemptKey, nextRequestId } from '../lib/requestId.js'
 import { roundLabel } from '../lib/rounds.js'
+import { voteEffect } from '../lib/rank.js'
 import { boostLive, useLive } from '../lib/live.js'
 import { totalsKey, useActivity, useBracket, useContestTotals, useEntries } from '../lib/data.js'
 import { packImpact } from '../lib/impact.js'
@@ -486,6 +487,7 @@ export default function CheckoutModal({ entry, round, onClose, initialPack = nul
           label={label}
           closesAt={closesAt}
           currentVotes={currentVotes}
+          effect={outcome === 'credited' ? voteEffect(matchups.find((m) => m.round_id === round.id && (m.entry_a_id === entry.id || m.entry_b_id === entry.id)), totals.data, byId, entry.id, receipt.votes) : null}
           contestVotes={(others.get(entry.id) || 0) + currentVotes}
           contestName={c.contest?.name}
           split={c.contest?.beneficiary_split_pct}
@@ -643,7 +645,7 @@ function ClubNudge({ name, total, bought }) {
   )
 }
 
-function Done({ entry, intent, outcome, label, closesAt, currentVotes, contestVotes, contestName, split, shelter, canBuyAgain, onAgain, onClose, cheer = null, cheerFrom = null }) {
+function Done({ entry, intent, outcome, label, closesAt, currentVotes, contestVotes, contestName, split, shelter, canBuyAgain, onAgain, onClose, cheer = null, cheerFrom = null, effect = null }) {
   const votes = fmtInt(intent.votes)
   const late = outcome === 'late'
   const toShelters = split != null ? Math.round((intent.cents * split) / 100) : null
@@ -667,6 +669,7 @@ function Done({ entry, intent, outcome, label, closesAt, currentVotes, contestVo
           )}
         </div>
       </div>
+      {effect && <p className={`done-effect ${effect.kind}`}>{effect.text}</p>}
       {!late && toShelters > 0 && (
         <p className="done-impact">
           Your pack sends <strong>{fmtMoney(toShelters)}</strong> to{' '}

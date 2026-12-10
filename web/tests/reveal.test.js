@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countAt, revealRound, roundSummary } from '../src/lib/reveal.js'
+import { countAt, revealRound, roundHeadlines, roundSummary } from '../src/lib/reveal.js'
 
 const HOUR = 3600e3
 const t0 = Date.UTC(2026, 11, 10, 2, 17)
@@ -37,5 +37,28 @@ describe('countAt', () => {
     expect(countAt(100, 300, 0.5)).toEqual({ a: 100, b: 150 })
     expect(countAt(100, 300, 1)).toEqual({ a: 100, b: 300 })
     expect(countAt(100, 300, 7)).toEqual({ a: 100, b: 300 })
+  })
+})
+
+describe('roundHeadlines', () => {
+  const st = (aSeed, a, bSeed, b) => {
+    const A = { id: `s${aSeed}`, seed: aSeed, votes: a, entry: { id: `s${aSeed}` } }
+    const B = { id: `s${bSeed}`, seed: bSeed, votes: b, entry: { id: `s${bSeed}` } }
+    return { a: A, b: B, leader: a >= b ? 'a' : 'b', tied: a === b, winner: a >= b ? A.id : B.id }
+  }
+  it('names the closest finish, the biggest upset and the most votes', () => {
+    const h = roundHeadlines([st(1, 274, 16, 88), st(8, 172, 9, 350), st(4, 429, 13, 436), st(5, 90, 12, 80)])
+    expect(h.map((x) => x.kind)).toEqual(['closest', 'upset', 'most'])
+    expect([h[0].won.seed, h[0].lost.seed, h[0].margin]).toEqual([13, 4, 7])
+    expect([h[1].won.seed, h[1].lost.seed]).toEqual([13, 4])
+    expect([h[2].top.seed, h[2].top.votes]).toEqual([13, 436])
+  })
+  it('credits most votes to a pet that lost on the tiebreak', () => {
+    const h = roundHeadlines([st(1, 10, 16, 5), st(2, 500, 15, 500)])
+    expect(h.find((x) => x.kind === 'most').top.votes).toBe(500)
+  })
+  it('leaves out the upset when there was none, and is empty for one matchup', () => {
+    expect(roundHeadlines([st(1, 20, 16, 5), st(2, 30, 15, 9)]).map((x) => x.kind)).toEqual(['closest', 'most'])
+    expect(roundHeadlines([st(1, 20, 2, 5)])).toEqual([])
   })
 })

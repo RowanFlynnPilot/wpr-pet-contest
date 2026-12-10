@@ -29,10 +29,10 @@ import { apCount, apDate, apDateTime, apWhen, capFirst, fmtInt, fmtMoney, plural
 import { useDocumentTitle } from '../lib/hooks.js'
 import { useLive } from '../lib/live.js'
 import { cheapestPerVote } from '../lib/packs.js'
-import { climbers, cutline, matchupStanding, rankOpenRound } from '../lib/rank.js'
+import { climbers, cutline, matchupStanding, nextOpponent, rankOpenRound, tabLine } from '../lib/rank.js'
 import { clubLabel, milestone } from '../lib/milestones.js'
 import { roadStops } from '../lib/road.js'
-import { roundLabel } from '../lib/rounds.js'
+import { bracketSkeleton, roundLabel } from '../lib/rounds.js'
 import { entryPhotoUrl } from '../lib/photos.js'
 import { tintStyle, usePhotoTint } from '../lib/photoTint.js'
 import { ownerPosts } from '../lib/ownerPosts.js'
@@ -546,6 +546,10 @@ function BracketPanel({ c, entry, entries, byId, bracket, state }) {
     note = st.tied ? `Tied, and ${oppName} wins ties as the better seed.` : `${plural(st.toTake, 'vote')} behind ${oppName}.`
   }
 
+  // Still in it: who waits in the next round, from the matchup beside this one.
+  const won = m.winner_entry_id === entry.id
+  const ahead = !out && (!decided || won) ? nextOpponent(m, bracketSkeleton(c.bracketSize, c.rounds, bracket.matchups), bracket.totalsByRound, byId) : null
+
   return (
     <>
       <Scoreboard
@@ -559,6 +563,19 @@ function BracketPanel({ c, entry, entries, byId, bracket, state }) {
         <p className="sb-note">
           {note} Totals reset every round.
         </p>
+        {ahead && (
+          <p className="sb-next">
+            <span className="sb-next-face">
+              <PetPhoto entry={ahead.entry} width={80} square alt="" />
+            </span>
+            <span>
+              <b>Next, the {ahead.label}:</b>{' '}
+              {won ? `${entry.pet_name} meets` : `win this and ${entry.pet_name} ${ahead.through ? 'meets' : 'would meet'}`}{' '}
+              <a href={`#/pet/${ahead.entry.id}`}>{ahead.entry.pet_name}</a>
+              {ahead.through ? '.' : ', if voting ended now.'}
+            </span>
+          </p>
+        )}
       </Scoreboard>
       {live && !out && <VoteBlock entry={entry} round={round} packs={c.packs} />}
     </>
@@ -621,6 +638,10 @@ export default function Pet({ route }) {
     [inBracket, entry, entries, c.rounds, bracket.matchups, c.bracketSize],
   )
   const state = (entry && states?.get(entry.id)) || null
+  // While its matchup is live, the tab says where it stands.
+  const liveMatch = entry && c.phase === 'voting' && state?.matchup?.round_id === c.round?.id ? state.matchup : null
+  const tab = liveMatch ? tabLine(matchupStanding(liveMatch, bracket.totalsByRound.get(liveMatch.round_id) || new Map(), byId), entry.id) : null
+  useDocumentTitle(tab ? `${tab} — ${NEWSROOM.name}` : null)
   // The hero takes the color of the pet's own photo; teal until it loads.
   const tint = usePhotoTint(entry ? entryPhotoUrl(entry, { width: 200 }) : null)
   // A tap on the hero shows the photo whole, on its own color.

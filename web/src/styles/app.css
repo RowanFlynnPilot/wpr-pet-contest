@@ -746,6 +746,15 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .race-stats dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .race-stats { grid-template-columns: 1fr; } .race-stats > div, .race-stats > .half { grid-column: auto; } .race-stats > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .race-stats dd { margin: 0; text-align: right; } }
 @media (prefers-reduced-motion: reduce) { .final-dot { animation: none; } }
+/* The last ten minutes: the strip turns red and its clock beats; a close matchup pulses. */
+.bonus-bar.final-hour.final-minutes { background: var(--danger); }
+.bonus-bar.final-hour.final-minutes strong, .bonus-bar.final-hour.final-minutes a { color: #fff; }
+.bonus-bar.final-hour.final-minutes .final-dot { background: #fff; animation-duration: 0.7s; }
+.bonus-bar.final-hour.final-minutes .countdown-inline { display: inline-block; font-size: 1.12em; animation: clock-beat 1s var(--ease) infinite; }
+@keyframes clock-beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.09); } }
+.matchup.is-final { animation: final-card 1.6s ease-in-out infinite; }
+@keyframes final-card { 0%, 100% { box-shadow: 0 0 0 0 rgba(244, 185, 66, 0); } 50% { box-shadow: 0 0 0 5px rgba(244, 185, 66, 0.45); } }
+@media (prefers-reduced-motion: reduce) { .bonus-bar.final-hour.final-minutes .countdown-inline, .matchup.is-final { animation: none; } }
 
 /* The results reveal (components/ResultsReveal.jsx): a finished round, one matchup at a time. */
 .results-card {
@@ -757,6 +766,18 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .results-text { flex: 1 1 220px; min-width: 0; }
 .results-text h2 { font-size: 22px; color: #fff; }
 .results-text p { margin: 3px 0 0; font-size: 14.5px; color: var(--board-text); }
+/* The round's three stories, under the summary (lib/reveal.js roundHeadlines). */
+.results-tiles { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+.results-tile { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); animation: slot-in 420ms var(--ease) both; }
+.results-tile:nth-child(2) { animation-delay: 90ms; }
+.results-tile:nth-child(3) { animation-delay: 180ms; }
+.results-tile .photo { flex: none; width: 44px; border-radius: 10px; }
+.results-tile.upset .photo { box-shadow: 0 0 0 2px var(--sun); }
+.results-tile-text { display: grid; min-width: 0; line-height: 1.2; }
+.results-tile-label { font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sun); }
+.results-tile a { color: #fff; font-family: var(--display); font-weight: 650; font-size: 16px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.results-tile-line { font-size: 13px; color: var(--board-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .results-tile { animation: none; } }
 .reveal-board .sb-digits { transition: none; }
 .reveal-result { min-height: 58px; margin-top: 12px; text-align: center; }
 .reveal-winner { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-family: var(--display); font-size: clamp(22px, 6vw, 28px); font-weight: 700; line-height: 1.1; color: var(--sun); animation: reveal-stamp 520ms var(--ease) both; }
@@ -918,6 +939,10 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .sb-crowned { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-family: var(--display); font-size: 22px; font-weight: 650; color: var(--sun); }
 .sb-crowned .crown-mark { fill: var(--sun); stroke: var(--accent-ink); flex: none; }
 
+.sb-next { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); font-size: 14px; line-height: 1.35; color: var(--board-text); }
+.sb-next-face { flex: none; width: 34px; }
+.sb-next-face .photo { border-radius: 8px; }
+.sb-next a { color: inherit; font-weight: 700; }
 .sb-note { margin: 10px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--board-text); }
 .sb-note.lead { margin: 0; font-size: 16px; }
 
@@ -1073,6 +1098,26 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .bracket.poster .matchup-crown { left: 27px; }
 @keyframes crown-on { from { opacity: 0; transform: rotate(-16deg) translateY(-5px) scale(0.7); } to { opacity: 1; transform: rotate(-16deg); } }
 @media (prefers-reduced-motion: reduce) { .matchup-crown { animation: none; } }
+/* The lead just changed hands: the crown crosses from the other row and the ring pops. */
+.matchup-side.a.took { --fly: 46px; }
+.matchup-side.b.took { --fly: -46px; }
+.matchup-side.took .matchup-crown { animation: crown-fly 760ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+.matchup-side.took .photo { animation: ring-pop 760ms var(--ease) 380ms both; }
+@keyframes crown-fly {
+  from { opacity: 0.9; transform: translateY(var(--fly, 0)) rotate(-16deg) scale(1); }
+  55% { opacity: 1; transform: translateY(calc(var(--fly, 0) * 0.15)) rotate(8deg) scale(1.5); }
+  to { opacity: 1; transform: rotate(-16deg); }
+}
+@keyframes ring-pop { from { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--sun), 0 0 0 4px rgba(244, 185, 66, 0.7); } to { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--sun), 0 0 0 16px rgba(244, 185, 66, 0); } }
+/* A pack landing: "+25" lifts off the count, the bar flares gold. */
+.matchup-votes { position: relative; }
+.matchup-bump { position: absolute; right: 0; bottom: 60%; padding: 1px 7px; border-radius: 999px; background: var(--sun); color: var(--on-accent); font-size: 12px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: bump-up 1800ms var(--ease) both; }
+.bracket.poster .matchup-bump { right: auto; left: 0; }
+@keyframes bump-up { from { opacity: 0; transform: translateY(8px) scale(0.8); } 15% { opacity: 1; transform: translateY(0) scale(1.08); } 70% { opacity: 1; transform: translateY(-10px); } to { opacity: 0; transform: translateY(-18px); } }
+.matchup-side .bar.landed { animation: bar-land 1400ms var(--ease) both; }
+@keyframes bar-land { from { background: var(--sun); height: 6px; box-shadow: 0 0 10px rgba(244, 185, 66, 0.9); } to { height: 3px; box-shadow: 0 0 0 rgba(244, 185, 66, 0); } }
+@media (prefers-reduced-motion: reduce) { .matchup-side.took .matchup-crown, .matchup-side.took .photo, .matchup-side .bar.landed { animation: none; } .matchup-bump { animation: none; bottom: 100%; } }
+
 .matchup-seed { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
 .matchup-name { font-family: var(--display); font-weight: 600; font-size: 15.5px; line-height: 1.15; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .matchup-name a { color: inherit; text-decoration: none; }
@@ -1140,6 +1185,11 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .done-board-label { font-size: 12.5px; font-weight: 600; color: var(--board-label); }
 .done-impact { margin: 2px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--sun-tint); font-size: 15.5px; }
 .done-status p { margin: 12px 0 0; font-size: 15px; }
+/* What the pack just did in its matchup (lib/rank.js voteEffect). */
+.done-effect { margin: 12px 0 10px; padding: 10px 12px; border-left: 0; border-radius: 10px; background: var(--teal-deep); color: #fff; font-family: var(--display); font-weight: 650; font-size: 17px; line-height: 1.25; text-wrap: balance; animation: effect-in 520ms var(--ease) 500ms both; }
+.done-effect.took { background: var(--sun); color: var(--on-accent); }
+@keyframes effect-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .done-effect { animation: none; } }
 .done-support { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
 .done-support a { font-weight: 700; }
 .confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0.9; animation: fall 3.2s var(--ease) forwards; }

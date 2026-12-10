@@ -1,4 +1,4 @@
-import { finalHour } from '../lib/finalHour.js'
+import { finalHour, finalMinutes } from '../lib/finalHour.js'
 import { apTime, period } from '../lib/format.js'
 import { roundLabel } from '../lib/rounds.js'
 import { useContest } from './ContestContext.jsx'
@@ -10,13 +10,14 @@ export default function FinalHourBar() {
   const c = useContest()
   const closesAt = finalHour(c)
   if (!closesAt) return null
+  const last = Boolean(finalMinutes(c))
   const bracket = c.round.kind === 'bracket'
   const name = c.overtime ? 'Last Chance' : `The ${roundLabel(c.round.seq, c.bracketSize)}`
   return (
-    <div className="bonus-bar final-hour" role="status">
+    <div className={`bonus-bar final-hour${last ? ' final-minutes' : ''}`} role="status">
       <div className="wrap">
         <span className="final-dot" aria-hidden="true" />
-        <strong>Final hour</strong>
+        <strong>{last ? 'Final minutes' : 'Final hour'}</strong>
         <span>
           <span className="bonus-explain">
             {period(`${name} closes at ${apTime(closesAt)}`)}{' '}

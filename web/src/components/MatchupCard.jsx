@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { finalHour, tooClose } from '../lib/finalHour.js'
+import { finalHour, finalMinutes, tooClose } from '../lib/finalHour.js'
 import { useBracket, useRoundHourly } from '../lib/data.js'
 import { apTime, fmtInt } from '../lib/format.js'
 import { hottestMatchup, recentSince, recentVotes } from '../lib/race.js'
 import { useRollingNumber } from '../lib/hooks.js'
-import { useLeadChange } from '../lib/leadChange.js'
+import { useLeadChange, useVoteBump } from '../lib/leadChange.js'
 import { isUpset, matchupStanding } from '../lib/rank.js'
 import { Check } from './Icons.jsx'
 import { Lamp } from './Scoreboard.jsx'
@@ -17,12 +17,14 @@ import VoteButton from './VoteButton.jsx'
 // approved entry is loaded). "TBD" is only for a slot not yet decided.
 const sideName = (side) => side.entry?.pet_name || (side.id ? 'Removed' : 'TBD')
 
-function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '', lead = false }) {
+function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '', lead = false, took = false, live = false, base = 0 }) {
   const e = side.entry
   // The count rolls to each new total as the polls land.
   const votes = useRollingNumber(side.votes || 0)
+  // A pack landing while the reader watches: "+25" lifts off the count and the bar pulses.
+  const bump = useVoteBump(side.id || null, side.votes || 0, base, live)
   return (
-    <div className={`matchup-side ${cls}${lead ? ' lead' : ''}`}>
+    <div className={`matchup-side ${cls}${lead ? ' lead' : ''}${took ? ' took' : ''}`}>
       <span className="matchup-seed" aria-label={`Seed ${seedOverride ?? side.seed ?? ''}`}>
         {seedOverride ?? side.seed ?? '–'}
       </span>
@@ -53,9 +55,14 @@ function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '
           )}
           {fmtInt(votes)}
           <span className="sr-only"> votes</span>
+          {bump && (
+            <span className="matchup-bump" key={bump.k} aria-hidden="true">
+              +{fmtInt(bump.n)}
+            </span>
+          )}
         </span>
       )}
-      {showVotes && <span className="bar" style={{ width: `${share}%` }} aria-hidden="true" />}
+      {showVotes && <span className={`bar${bump ? ' landed' : ''}`} style={{ width: `${share}%` }} aria-hidden="true" />}
     </div>
   )
 }
@@ -108,15 +115,15 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   // In the round's final hour, a matchup a few votes apart says so.
   const close = live && Boolean(finalHour(c)) && tooClose(s)
   // The race hour by hour, on a card of its own, once there is one to show.
-  const hot = live && !decided && hottest?.id === matchup.id
+  const hot = live && !decided && !flipped && hottest?.id === matchup.id
   // Who is in front on a live card (a tie goes to the better seed, as it would at the buzzer).
   const leading = live && !decided && total > 0 && s.a.entry && s.b.entry ? s.leader : null
   const lit = upset || close || flipped || hot
   const hasRace = (live || decided) && s.a.entry && s.b.entry && round?.opens_at && total > 0
   return (
-    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${hot ? ' is-hot' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
-      <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} recent={recent(s.a.id)} since={since} lead={leading === 'a'} />
-      <Side side={s.b} cls={cls('b')} share={share(s.b.votes)} showVotes={live || decided} recent={recent(s.b.id)} since={since} lead={leading === 'b'} />
+    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${close && finalMinutes(c) ? ' is-final' : ''}${hot ? ' is-hot' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
+      <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} recent={recent(s.a.id)} since={since} lead={leading === 'a'} took={Boolean(flipped) && flipped === s.a.id} live={live && !decided} base={total} />
+      <Side side={s.b} cls={cls('b')} share={share(s.b.votes)} showVotes={live || decided} recent={recent(s.b.id)} since={since} lead={leading === 'b'} took={Boolean(flipped) && flipped === s.b.id} live={live && !decided} base={total} />
       {walkover && (
         <p className="matchup-foot small muted" style={{ margin: 0 }}>
           {remaining.pet_name} advances: its opponent is out of the contest.
