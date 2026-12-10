@@ -795,6 +795,8 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .race-led { display: block; height: 8px; margin-top: 4px; border-radius: 4px; background: var(--board-text); overflow: hidden; }
 .race-led i { display: block; height: 100%; background: var(--sun); box-shadow: 2px 0 0 var(--board-row); }
 .race-led-key { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; font-size: 13px; }
+.race-share-btn { width: 100%; justify-content: center; margin-top: 10px; }
+.race-share { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .race-need { margin: 12px 0 0; font-size: 15px; font-weight: 600; text-align: center; }
 .matchup-recent { margin-right: 6px; padding: 1px 6px; border-radius: 999px; background: var(--sun); color: var(--on-accent); font-size: 11.5px; font-weight: 700; vertical-align: 1px; }
 
