@@ -99,6 +99,27 @@ async function object(path) {
   return { status: r.status, bytes: Buffer.from(await r.arrayBuffer()) };
 }
 
+// `supabase db reset` restarts the services behind the gateway, and the
+// gateway answers 502 ("An invalid response was received from the upstream
+// server") for whichever is not back yet. This suite runs straight after a
+// reset, so it waits for the three it uses before the first real request.
+async function stackReady(seconds = 90) {
+  const probes = {
+    auth: () => fetch(`${API}/auth/v1/health`, { headers: { apikey: ANON } }),
+    rest: () => fetch(`${API}/rest/v1/rate_limits?select=bucket&limit=1`, { headers: service }),
+    storage: () => fetch(`${API}/storage/v1/status`),
+  };
+  const until = Date.now() + seconds * 1000;
+  let last = {};
+  for (;;) {
+    last = Object.fromEntries(await Promise.all(Object.entries(probes).map(async ([name, probe]) =>
+      [name, await probe().then((r) => { r.body?.cancel(); return r.status; }, () => 0)])));
+    if (Object.values(last).every((status) => status === 200)) return;
+    if (Date.now() > until) assert.fail(`the local stack is not answering after ${seconds}s: ${JSON.stringify(last)}`);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 async function makeUser(email, admin) {
   const r = await fetch(`${API}/auth/v1/admin/users`, {
     method: "POST",
@@ -161,6 +182,7 @@ let pup;
 
 // ---------------------------------------------------------------- setup --
 test("setup: clear rate limits and create staff sessions", async () => {
+  await stackReady();
   // Earlier runs against the same database leave counters behind.
   await rest("rate_limits?hits=gte.0", { method: "DELETE" });
   adminToken = await makeUser(`moderator-${Date.now()}@example.test`, true);
