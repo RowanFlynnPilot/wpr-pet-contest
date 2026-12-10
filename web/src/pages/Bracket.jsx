@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
 import MatchupCard from '../components/MatchupCard.jsx'
@@ -48,7 +48,7 @@ function NextUp({ sides }) {
   )
 }
 
-export function BracketBoard({ c, byId, projected = null }) {
+export function BracketBoard({ c, byId, projected = null, focus = null }) {
   const wide = useMediaQuery('(min-width: 1000px)')
   const openId = c.phase === 'voting' && c.round?.kind === 'bracket' ? c.round.id : null
   const { matchups, totalsByRound } = useBracket(c.rounds, { openRoundId: openId })
@@ -56,6 +56,15 @@ export function BracketBoard({ c, byId, projected = null }) {
   const defaultSeq = (cols.find((col) => col.round?.status === 'open') || [...cols].reverse().find((col) => col.round) || cols[0])?.seq
   const [pick, setPick] = useState(null)
   const selected = pick ?? defaultSeq
+  // A link to one matchup (#/bracket?m=<id>, from the kickoff band): bring it
+  // into view once, when it has been drawn, and mark it. The slot itself is
+  // display: contents, so the card inside is what scrolls.
+  const found = Boolean(focus) && matchups.some((m) => m.id === focus)
+  useEffect(() => {
+    if (!found) return undefined
+    const t = setTimeout(() => document.getElementById(`matchup-${focus}`)?.firstElementChild?.scrollIntoView({ block: 'center' }), 350)
+    return () => clearTimeout(t)
+  }, [found, focus])
 
   // Slots two at a time, so a poster can join each pair toward the next round.
   const pairs = (slots) => slots.reduce((out, m, i) => (i % 2 ? out[out.length - 1].push([m, i]) : out.push([[m, i]]), out), [])
@@ -69,7 +78,7 @@ export function BracketBoard({ c, byId, projected = null }) {
     return sides.some(Boolean) ? sides : null
   }
   const renderSlot = (col, m, slot) => (
-    <div className="bracket-slot" style={{ '--row': slot }} key={m?.id || slot}>
+    <div className={`bracket-slot${m && m.id === focus ? ' is-focus' : ''}`} id={m ? `matchup-${m.id}` : undefined} style={{ '--row': slot }} key={m?.id || slot}>
       {projected && col.seq === 2 ? (
         <MatchupCard projected={projected[slot]} byId={byId} />
       ) : !m && preview(col, slot) ? (
@@ -159,7 +168,8 @@ export function BracketBoard({ c, byId, projected = null }) {
   )
 }
 
-export default function Bracket() {
+export default function Bracket({ route }) {
+  const focus = /^[\w-]{36}$/.test(route?.params?.m || '') ? route.params.m : null
   const c = useContest()
   const { entries, byId } = useEntries(c.contest?.id)
   const round1 = c.rounds.find((r) => r.seq === 1)
@@ -233,7 +243,7 @@ export default function Bracket() {
           </p>
         </div>
       ) : (
-        <BracketBoard c={c} byId={byId} projected={projected} />
+        <BracketBoard c={c} byId={byId} projected={projected} focus={focus} />
       )}
     </div>
   )

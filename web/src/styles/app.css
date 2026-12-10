@@ -776,13 +776,17 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .kickoff-face .photo { border-radius: 50%; box-shadow: 0 0 0 3px var(--paper), 0 6px 14px -6px rgba(0, 0, 0, 0.5); }
 .kickoff-vs { flex: none; margin: 0 -4px; z-index: 1; padding: 3px 6px; border-radius: 999px; background: var(--teal-deep); color: #fff; font-family: var(--display); font-size: 11px; font-weight: 800; text-transform: uppercase; animation: kickoff-vs 420ms var(--ease) both; animation-delay: calc(var(--i, 0) * 110ms + 620ms); }
 .kickoff-names { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.15; text-align: center; }
-.kickoff-names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kickoff-names span { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 @media (hover: hover) and (pointer: fine) { .kickoff-pairs a:hover { background: rgba(255, 255, 255, 0.55); } }
 @keyframes kickoff-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes kickoff-a { from { opacity: 0; transform: translateX(-26px) rotate(-10deg); } to { opacity: 1; transform: none; } }
 @keyframes kickoff-b { from { opacity: 0; transform: translateX(26px) rotate(10deg); } to { opacity: 1; transform: none; } }
 @keyframes kickoff-vs { from { opacity: 0; transform: scale(2.2); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .kickoff, .kickoff-face, .kickoff-vs { animation: none; } }
+/* A matchup opened by its own link (#/bracket?m=): ringed, with one pulse. */
+.bracket-slot.is-focus .matchup { scroll-margin: 90px 0; box-shadow: 0 0 0 4px var(--sun), var(--shadow-lift); animation: focus-pulse 900ms var(--ease) 450ms 2 both; }
+@keyframes focus-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.025); } }
+@media (prefers-reduced-motion: reduce) { .bracket-slot.is-focus .matchup { animation: none; } }
 /* The results reveal (components/ResultsReveal.jsx): a finished round, one matchup at a time. */
 .results-card {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 20px; padding: 14px 16px; border-radius: 14px;

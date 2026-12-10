@@ -29,10 +29,10 @@ export const NEWSROOMS = {
     // The newsroom's adoption page (the "Meet a pet" button opens it), the
     // feed its pets come from (built into adoptables.json at deploy by
     // scripts/adoptables.mjs) and the area the button names. adoptPetPage
-    // is where the featured pet's name and photo go, with #pet/aap-<id>
-    // appended. WPR wants every adopt link on its own page (Nov. 21, 2026),
-    // whose iframe can't take a #pet/ link, so the pet opens the whole pet
-    // finder there; the widget's own address would open the pet itself.
+    // is where a pet's name and photo go, with #pet/aap-<id> appended. WPR
+    // wants every adopt link on its own page (Nov. 21, 2026; again Dec. 9),
+    // whose plain iframe can't take a #pet/ link, so the card also hands the
+    // pet's id to the tool there (lib/adoptHandoff.js) and the tool opens it.
     adoptUrl: 'https://wausaupilotandreview.com/adopt-a-pet-central-wisconsin-pet-finder/?utm_source=pet-contest&utm_medium=adopt-button',
     adoptPetPage: 'https://wausaupilotandreview.com/adopt-a-pet-central-wisconsin-pet-finder/?utm_source=pet-contest&utm_medium=adopt-pet',
     adoptablesFeed: 'https://rowanflynnpilot.github.io/wpr-adopt-widget/pet-data.json',
