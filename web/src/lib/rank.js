@@ -92,3 +92,28 @@ export function advancing(matchup, totals, entriesById) {
   if (!st.a.entry || !st.b.entry || st.a.votes + st.b.votes === 0) return null
   return { entry: st[st.leader].entry, through: false }
 }
+
+// What a pack just did in its matchup, for the thank-you screen: the counts
+// in `totals` already include the `bought` votes. Null outside a matchup
+// with two pets in it.
+export function voteEffect(matchup, totals, entriesById, entryId, bought) {
+  if (!matchup || !totals) return null
+  const st = matchupStanding(matchup, totals, entriesById)
+  const me = st.a.id === entryId ? st.a : st.b.id === entryId ? st.b : null
+  const opp = me === st.a ? st.b : st.a
+  if (!me?.entry || !opp.entry) return null
+  const name = me.entry.pet_name
+  const other = opp.entry.pet_name
+  const gap = Math.abs(me.votes - opp.votes)
+  const seedOf = (s) => s.seed ?? Number.POSITIVE_INFINITY
+  const ahead = (mine) => mine > opp.votes || (mine === opp.votes && seedOf(me) < seedOf(opp))
+  const votes = (n) => `${n.toLocaleString('en-US')} ${n === 1 ? 'vote' : 'votes'}`
+  if (ahead(me.votes)) {
+    const took = !ahead(me.votes - bought)
+    if (gap === 0) return { kind: took ? 'took' : 'leads', text: `${took ? 'Your votes pulled ' + name : name + ' is'} level with ${other}, and a tie goes to ${name}, the better seed.` }
+    if (took) return { kind: 'took', text: `Your votes put ${name} in front of ${other}, by ${votes(gap)}.` }
+    return { kind: 'leads', text: `${name} now leads ${other} by ${votes(gap)}.` }
+  }
+  if (gap === 0) return { kind: 'trails', text: `${name} is level with ${other}. One more vote takes the lead.` }
+  return { kind: 'trails', text: `${name} is ${votes(gap)} behind ${other}. ${st.toTake.toLocaleString('en-US')} more ${st.toTake === 1 ? 'vote' : 'votes'} would take the lead.` }
+}
