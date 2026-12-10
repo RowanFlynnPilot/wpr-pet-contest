@@ -1141,7 +1141,12 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .matchup-next-side .photo { border-radius: 6px; }
 .matchup-next-name { font-family: var(--display); font-weight: 600; font-size: 14px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .matchup-next-tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.matchup-next-side:not(.through):not(.empty) .photo, .matchup-next-side:not(.through):not(.empty) .matchup-next-name { opacity: 0.6; }
+.matchup-next-side:not(.through):not(.empty) .photo { opacity: 0.6; }
+.matchup-next-side:not(.through):not(.empty) .matchup-next-name { opacity: 0.78; }
+/* In the bracket's narrow columns a long name wraps to two lines instead of being cut. */
+.bracket.poster .matchup-next-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 13px; }
+.bracket.poster .matchup-next-side { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; padding: 5px 8px; }
+.bracket.poster .matchup-next-tag { font-size: 9.5px; }
 .matchup-next-side.through .matchup-next-tag { color: var(--brand-text); }
 .matchup-next-side.empty { display: block; min-height: 38px; padding: 10px; font-size: 13px; font-style: italic; color: var(--muted); }
 @media (hover: hover) and (pointer: fine) { a.matchup-next-side:hover .matchup-next-name { text-decoration: underline; opacity: 1; } }
