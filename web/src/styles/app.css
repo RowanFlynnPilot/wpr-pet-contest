@@ -756,6 +756,33 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 @keyframes final-card { 0%, 100% { box-shadow: 0 0 0 0 rgba(244, 185, 66, 0); } 50% { box-shadow: 0 0 0 5px rgba(244, 185, 66, 0.45); } }
 @media (prefers-reduced-motion: reduce) { .bonus-bar.final-hour.final-minutes .countdown-inline, .matchup.is-final { animation: none; } }
 
+/* A bracket round's first day (components/RoundKickoff.jsx): the field, paired off, on the accent. */
+.kickoff { position: relative; overflow: hidden; display: grid; gap: 18px 28px; align-items: center; margin: 16px 0 0; padding: 20px 18px; border-radius: 18px; background: var(--sun); color: var(--on-accent); box-shadow: 0 18px 34px -22px rgba(120, 80, 0, 0.7); animation: kickoff-in 600ms var(--ease) both; }
+@media (min-width: 900px) { .kickoff { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); padding: 26px 28px; } }
+.kickoff-text { position: relative; min-width: 0; }
+.kickoff-kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.kickoff-kicker .live-dot { background: var(--danger); }
+.kickoff h2 { font-size: clamp(30px, 6.4vw, 46px); line-height: 1.02; color: inherit; text-wrap: balance; }
+.kickoff-sub { margin: 8px 0 14px; font-size: 15.5px; line-height: 1.4; }
+.btn.kickoff-go { background: var(--teal-deep); color: #fff; border-color: transparent; }
+.kickoff-pairs { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 1100px) { .kickoff-pairs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kickoff-pairs li { min-width: 0; }
+.kickoff-pairs li:only-child { grid-column: 1 / -1; max-width: 320px; }
+.kickoff-pairs a { display: grid; gap: 6px; padding: 10px 8px 8px; border-radius: 14px; background: rgba(255, 255, 255, 0.34); color: inherit; text-decoration: none; }
+.kickoff-faces { display: flex; align-items: center; justify-content: center; }
+.kickoff-face { flex: 0 1 64px; min-width: 0; animation: kickoff-a 620ms var(--ease) both; animation-delay: calc(var(--i, 0) * 110ms + 250ms); }
+.kickoff-face.b { animation-name: kickoff-b; }
+.kickoff-face .photo { border-radius: 50%; box-shadow: 0 0 0 3px var(--paper), 0 6px 14px -6px rgba(0, 0, 0, 0.5); }
+.kickoff-vs { flex: none; margin: 0 -4px; z-index: 1; padding: 3px 6px; border-radius: 999px; background: var(--teal-deep); color: #fff; font-family: var(--display); font-size: 11px; font-weight: 800; text-transform: uppercase; animation: kickoff-vs 420ms var(--ease) both; animation-delay: calc(var(--i, 0) * 110ms + 620ms); }
+.kickoff-names { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.15; text-align: center; }
+.kickoff-names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .kickoff-pairs a:hover { background: rgba(255, 255, 255, 0.55); } }
+@keyframes kickoff-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes kickoff-a { from { opacity: 0; transform: translateX(-26px) rotate(-10deg); } to { opacity: 1; transform: none; } }
+@keyframes kickoff-b { from { opacity: 0; transform: translateX(26px) rotate(10deg); } to { opacity: 1; transform: none; } }
+@keyframes kickoff-vs { from { opacity: 0; transform: scale(2.2); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kickoff, .kickoff-face, .kickoff-vs { animation: none; } }
 /* The results reveal (components/ResultsReveal.jsx): a finished round, one matchup at a time. */
 .results-card {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 20px; padding: 14px 16px; border-radius: 14px;
