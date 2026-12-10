@@ -112,7 +112,7 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   // The worse seed ahead (or through): the lamp lights on the card.
   const upset = (live || decided) && s.a.entry && s.b.entry && isUpset(s)
   const remaining = s.a.entry || s.b.entry
-  // In the round's final hour, a matchup a few votes apart says so.
+  // In the round's final hour, a matchup one pack or so apart says so.
   const close = live && Boolean(finalHour(c)) && tooClose(s)
   // The race hour by hour, on a card of its own, once there is one to show.
   const hot = live && !decided && !flipped && hottest?.id === matchup.id
@@ -156,7 +156,7 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
                 </span>
               )}
               {close && (
-                <Lamp on sr="Too close to call: a few votes apart in the final hour.">
+                <Lamp on sr="Too close to call: one vote pack could turn it, in the final hour.">
                   Too close to call
                 </Lamp>
               )}

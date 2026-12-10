@@ -4,7 +4,11 @@
 // In Last Chance the round carries Last Chance's close (lib/phase.js).
 
 export const FINAL_HOUR_MS = 3600e3
-export const TOO_CLOSE = 10
+// A matchup is too close to call within TOO_CLOSE votes, or within
+// TOO_CLOSE_SHARE of its votes when that is more: one pack is 5 to 600
+// votes, so a fixed handful missed races a single pack would turn.
+export const TOO_CLOSE = 50
+export const TOO_CLOSE_SHARE = 0.1
 export const FINAL_MINUTES_MS = 600e3
 
 // c: the contest context. The closing time while the final hour runs, else null.
@@ -20,8 +24,8 @@ export function finalMinutes(c) {
   return closesAt && new Date(closesAt).getTime() - c.now <= FINAL_MINUTES_MS ? closesAt : null
 }
 
-// st: matchupStanding(). Both pets still in it, undecided, a few votes apart.
+// st: matchupStanding(). Both pets still in it, undecided, a pack or so apart.
 export function tooClose(st) {
   if (!st?.a?.entry || !st?.b?.entry || st.winner) return false
-  return Math.abs(st.a.votes - st.b.votes) <= TOO_CLOSE
+  return Math.abs(st.a.votes - st.b.votes) <= Math.max(TOO_CLOSE, Math.round((st.a.votes + st.b.votes) * TOO_CLOSE_SHARE))
 }
