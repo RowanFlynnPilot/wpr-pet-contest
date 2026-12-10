@@ -512,7 +512,8 @@ function BracketPreview({ c, byId, round }) {
           <ActivityTicker roundId={c.round.id} byId={byId} />
         </div>
       )}
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+      {/* Four matchups sit two by two, and two side by side: three across leaves one alone on a row. */}
+      <div className={`grid matchup-grid${current.length === 4 || current.length === 2 ? ' is-pairs' : ''}`}>
         {current.map((m) => (
           <MatchupCard key={m.id} matchup={m} totals={totalsByRound.get(m.round_id)} byId={byId} round={round} live={c.phase === 'voting'} />
         ))}
