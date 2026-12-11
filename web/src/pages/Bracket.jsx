@@ -4,6 +4,7 @@ import { useContest } from '../components/ContestContext.jsx'
 import MatchupCard from '../components/MatchupCard.jsx'
 import RoundPulse from '../components/RoundPulse.jsx'
 import { ReplayButton, ResultsCard } from '../components/ResultsReveal.jsx'
+import AdoptSpotlight from '../components/AdoptSpotlight.jsx'
 import Sponsor, { showsSlot } from '../components/Sponsor.jsx'
 import Countdown from '../components/Countdown.jsx'
 import ActivityTicker from '../components/ActivityTicker.jsx'
@@ -186,6 +187,8 @@ export default function Bracket({ route }) {
 
   const liveBracketRound = c.phase === 'voting' && c.round?.kind === 'bracket' ? c.round : null
   const label = c.round ? roundLabel(c.round.seq, c.bracketSize) : null
+  // The adoptable pet belongs to the bracket round being played, or the next one set.
+  const spotRound = liveBracketRound || c.rounds.find((r) => r.kind === 'bracket' && r.status !== 'resolved') || null
 
   let dek
   if (c.phase === 'complete') dek = null
@@ -245,6 +248,9 @@ export default function Bracket({ route }) {
       ) : (
         <BracketBoard c={c} byId={byId} projected={projected} focus={focus} />
       )}
+
+      {/* Under the board, never above it: the matchups are what the page is for. */}
+      {hasBracket && c.phase !== 'complete' && <AdoptSpotlight round={spotRound} />}
     </div>
   )
 }
