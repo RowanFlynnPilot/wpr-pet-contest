@@ -42,7 +42,7 @@ const WORST = [
     goal_votes: 25000,
   },
   { pet_name: 'Mo', town: 'Merrill', caption: null, profile_nickname: null, profile_favorite: null, profile_trick: null },
-  { pet_name: 'Supercalifragilisticexpialidocious', town: 'Kronenwetter', caption: 'Yes, that is his real name. The vet calls him Super.' },
+  { pet_name: 'Supercalifragilisticexpialidocious', town: 'Kronenwetter', caption: 'Yes, that is his real name. The vet calls him Super.', profile_favorite: 'Squishmallows/Daycare at Animal House!' },
   { pet_name: 'Mr. "Beans" O\'Malley & Co.', town: 'Rib Mountain', caption: 'Answers to <Beans> & treats.' },
   { pet_name: '🐾 Pumpkin Spice 🎃', town: 'Schofield' },
   { pet_name: 'Npauj Npaim', town: 'Wausau', caption: 'Her name means butterfly in Hmong.' },
