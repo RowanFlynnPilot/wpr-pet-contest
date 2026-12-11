@@ -1303,8 +1303,10 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
   position: fixed; inset: 0; z-index: 50; background: rgba(20, 30, 28, 0.55); display: flex; align-items: flex-start;
   justify-content: center; padding: 16px; overflow-y: auto; animation: fadein 160ms var(--ease);
 }
+/* A dialog paints its own paper, so it sets its own ink: one opened from a
+   dark card (the results card) inherited that card's white headings. */
 .modal {
-  position: relative; width: 100%; max-width: 520px; margin: auto 0; background: var(--paper); border-radius: 14px;
+  position: relative; width: 100%; max-width: 520px; margin: auto 0; background: var(--paper); color: var(--ink); border-radius: 14px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); outline: none;
 }
 @media (max-width: 560px) {
