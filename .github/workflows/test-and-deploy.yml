@@ -108,12 +108,34 @@ jobs:
 
       # The browser tests moderated the queue and opened round 1; the API
       # suite starts from the seed again.
-      - run: supabase db reset
+      #
+      # Our reading of the 502s that followed some resets (not proven: no
+      # run has printed the containers yet, hence the step at the bottom). The
+      # reset restarts the auth and storage containers, and Docker may
+      # hand them new addresses. The gateway (Kong) keeps the old ones for as
+      # long as Docker's DNS answer lives, ten minutes, and answers 502 for
+      # both in the meantime: waiting 90 seconds for them never helped, and
+      # the database API, which is not restarted, kept answering. Restarting
+      # the gateway makes it look them up again; the suite's own wait covers
+      # the second it takes to come back.
+      - name: Reset the database
+        run: |
+          supabase db reset
+          docker restart supabase_kong_wpr-pet-contest
       - name: Edge function integration tests
         run: node --test --test-reporter=spec supabase/tests/integration/functions.test.mjs
 
       - if: failure()
         run: cat /tmp/functions.log
+      # Which container was down, and what it said, if the stack fails again.
+      - if: failure()
+        run: |
+          docker ps -a --format '{{.Names}}  {{.Status}}'
+          for c in kong auth storage; do
+            echo "::group::$c"
+            docker logs --tail 40 "supabase_${c}_wpr-pet-contest" 2>&1 || true
+            echo "::endgroup::"
+          done
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
