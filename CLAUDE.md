@@ -209,7 +209,9 @@ These are load-bearing. Do not soften them.
   windows cannot overlap; `sponsor_match_cents` counts sales whose checkout
   began in the window, after refunds, up to the cap. It is added to the
   shelters' pool on the counter and the payout statement, listed for the
-  sponsor to settle, and never changes a count.
+  sponsor to settle, and never changes a count. anon holds EXECUTE on
+  `sponsor_match_cents` (0042) because a view's functions are checked
+  against the session reading it; without it the counter drops the match.
 
 ## Tiebreaks
 
