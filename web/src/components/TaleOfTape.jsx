@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+
 import { useBracket, useRoundTotals } from '../lib/data.js'
 import { apWhen, fmtInt, plural } from '../lib/format.js'
 import { roundLabel } from '../lib/rounds.js'
@@ -38,9 +40,26 @@ export function tapeRows({ a, b, openVotes, lastA, lastB, lastLabel }) {
   return rows.filter((r) => r.label && (r.a || r.b))
 }
 
+// A reader's "Squishmallows/Daycare" is one long word to the browser, which
+// then breaks it wherever the column ends. A break is offered after each
+// slash, so it wraps there instead.
+function breakable(value) {
+  const parts = String(value).split('/')
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {part}
+      {i < parts.length - 1 && (
+        <>
+          /<wbr />
+        </>
+      )}
+    </Fragment>
+  ))
+}
+
 function Cell({ value }) {
   return value ? (
-    <span>{value}</span>
+    <span>{breakable(value)}</span>
   ) : (
     <span className="tape-none">
       <span aria-hidden="true">–</span>
