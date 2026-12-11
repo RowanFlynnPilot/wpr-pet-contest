@@ -116,3 +116,55 @@ test.describe('dark mode', () => {
     })
   }
 })
+
+// What opens from the bracket: the tale of the tape from a matchup card, the
+// round's adoptable pet under the board, and the crowning at the end of the
+// Championship's results. Each in both themes: a dialog opened from a dark
+// card once inherited that card's white text.
+const ADOPTABLES = {
+  updated: '2026-12-01T12:00:00Z',
+  total: 313,
+  pets: [
+    { name: 'Nyla', species: 'cat', breed: 'Domestic Shorthair', age: 'Adult', photo: '/sample-pets/1.jpg', id: 'aap-1001', url: 'https://www.adoptapet.com/pet/1001-wausau-wisconsin-cat' },
+    { name: 'Bartholomew Fitzgerald III', species: 'dog', breed: 'Treeing Walker Coonhound/Labrador Retriever Mix', age: 'Senior', photo: '/sample-pets/1.jpg', id: 'aap-1002', url: 'https://www.adoptapet.com/pet/1002-wausau-wisconsin-dog' },
+  ],
+}
+
+for (const scheme of ['light', 'dark']) {
+  test.describe(`bracket extras (${scheme})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.route('**/adoptables.json', (route) => route.fulfill({ json: ADOPTABLES }))
+    })
+
+    test('tale of the tape', async ({ page, request }) => {
+      await request.get(`${MOCK}/__phase?set=bracket`)
+      await page.goto('/#/bracket')
+      await settle(page)
+      await page.getByRole('button', { name: /^Tale of the tape/ }).first().click()
+      await expect(page.getByRole('dialog', { name: /tale of the tape/ })).toBeVisible()
+      await expect(page.getByText('Open Round', { exact: true })).toBeVisible()
+      await audit(page)
+    })
+
+    test('the round’s adoptable pet', async ({ page, request }) => {
+      await request.get(`${MOCK}/__phase?set=bracket`)
+      await page.goto('/#/bracket')
+      await settle(page)
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      await expect(page.getByRole('heading', { name: /^Meet / })).toBeVisible()
+      await settle(page)
+      await audit(page)
+    })
+
+    test('the crowning', async ({ page, request }) => {
+      await request.get(`${MOCK}/__phase?set=complete`)
+      await page.goto('/#/bracket')
+      await settle(page)
+      await page.getByRole('button', { name: 'Watch the results' }).click()
+      await page.getByRole('button', { name: 'Skip to the end' }).click()
+      await expect(page.getByText(/^\d{4} champion$/)).toBeVisible()
+      await audit(page)
+    })
+  })
+}

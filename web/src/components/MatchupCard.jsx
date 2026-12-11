@@ -11,6 +11,7 @@ import { Lamp } from './Scoreboard.jsx'
 import { useContest } from './ContestContext.jsx'
 import PetPhoto from './PetPhoto.jsx'
 import RaceModal from './RaceModal.jsx'
+import TaleOfTape from './TaleOfTape.jsx'
 import VoteButton from './VoteButton.jsx'
 
 // A side that names an entry the public cannot see was disqualified or withdrawn (every
@@ -72,6 +73,7 @@ function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '
 export default function MatchupCard({ matchup, totals, byId, round, live = false, projected = null }) {
   const c = useContest()
   const [racing, setRacing] = useState(false)
+  const [taping, setTaping] = useState(false)
   // Before the early returns below, as hooks must be: the lead changing
   // hands on a live card lights it for a few seconds.
   const now = matchup && !projected ? matchupStanding(matchup, totals || new Map(), byId) : null
@@ -123,6 +125,9 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   // A round's first minutes: two zeros and two empty bars read as a dead
   // card, so the card says what the next vote does instead.
   const fresh = live && !decided && total === 0 && s.a.entry && s.b.entry
+  // The two side by side, in their owners' words: on every card with both
+  // pets, a round not yet open included, where it is the preview.
+  const hasTape = Boolean(s.a.entry && s.b.entry && round)
   return (
     <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${close && finalMinutes(c) ? ' is-final' : ''}${hot ? ' is-hot' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
       <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} recent={recent(s.a.id)} since={since} lead={leading === 'a'} took={Boolean(flipped) && flipped === s.a.id} live={live && !decided} base={total} />
@@ -134,9 +139,15 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
       )}
       {/* The race link and the lamps share a row, so a lit lamp never makes
           one card of a row taller than its neighbours. */}
-      {(hasRace || lit || fresh) && (
+      {(hasRace || lit || fresh || hasTape) && (
         <div className="matchup-meta">
           {fresh && <p className="matchup-fresh">No votes yet. The first one takes the lead.</p>}
+          {hasTape && (
+            <button type="button" className="matchup-race matchup-tape" onClick={() => setTaping(true)}>
+              Tale of the tape
+              <span className="sr-only">: {names}</span>
+            </button>
+          )}
           {hasRace && (
             <button type="button" className="matchup-race" onClick={() => setRacing(true)}>
               {decided ? 'How it was won' : 'The race so far'}
@@ -173,6 +184,7 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
           )}
         </div>
       )}
+      {taping && <TaleOfTape st={s} round={round} byId={byId} live={live} onClose={() => setTaping(false)} />}
       {racing && <RaceModal st={s} round={round} live={live} onClose={() => setRacing(false)} />}
       {live && s.a.entry && s.b.entry && (
         <div className="matchup-foot">

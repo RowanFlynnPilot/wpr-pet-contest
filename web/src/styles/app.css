@@ -1874,3 +1874,74 @@ html.is-embedded .toast { position: absolute; top: 12px; bottom: auto; }
 /* Home's matchups for the round. Pairs: at most two columns, one on a phone. */
 .matchup-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .matchup-grid.is-pairs { grid-template-columns: repeat(auto-fit, minmax(max(260px, 34%), 1fr)); }
+
+/* Tale of the tape: two pets side by side, each pair of answers under its
+   label. The "vs." sits on the photos' centre line, which is a quarter of
+   the row's width down (two square photos). */
+.matchup-meta .matchup-tape { flex: 0 1 auto; }
+.tape-faces { position: relative; container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tape-face { display: grid; gap: 8px; align-content: start; min-width: 0; color: inherit; text-decoration: none; text-align: center; }
+.tape-face .photo { border-radius: 12px; box-shadow: var(--shadow); }
+.tape-face.a .photo { transform: rotate(-1.5deg); }
+.tape-face.b .photo { transform: rotate(1.5deg); }
+.tape-name { font-family: var(--display); font-weight: 800; font-size: clamp(20px, 5.4vw, 28px); line-height: 1.05; overflow-wrap: anywhere; text-wrap: balance; }
+.tape-face:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 4px; border-radius: 12px; }
+@media (hover: hover) and (pointer: fine) { .tape-face:hover .tape-name { text-decoration: underline; } }
+.tape-vs {
+  position: absolute; left: 50%; top: 70px; top: calc((100cqw - 12px) / 4); translate: -50% -50%;
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--sun); color: var(--on-accent); border: 3px solid var(--paper);
+  font-weight: 800; font-size: 15px; letter-spacing: -0.01em;
+}
+.tape-rows { display: grid; margin: 16px 0 0; }
+.tape-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 14px; padding: 10px 0; border-top: 1px solid var(--rule); text-align: center; }
+.tape-row dt { grid-column: 1 / -1; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.tape-row dd { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
+.tape-none { color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .tape-face.a { animation: kickoff-a 460ms var(--ease) both; }
+  .tape-face.b { animation: kickoff-b 460ms var(--ease) both; }
+  .tape-vs { animation: tape-vs 380ms 300ms var(--ease) both; }
+  .tape-row { animation: fadein 320ms var(--ease) both; animation-delay: calc(380ms + var(--i, 0) * 60ms); }
+}
+@keyframes tape-vs { from { opacity: 0; scale: 2.2; } }
+
+/* The bracket round's adoptable pet, under the board. On a phone the photo
+   stands beside the name and the rest runs the full width. */
+.adopt-spot {
+  display: grid; grid-template-columns: 116px minmax(0, 1fr); column-gap: 16px; align-items: center;
+  margin-top: 28px; padding: 16px; border: 2px solid var(--sun); border-radius: 20px; background: var(--accent-wash);
+}
+.adopt-spot-text { display: contents; }
+.adopt-spot-photo { grid-row: 1 / span 3; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 16px; border: 4px solid var(--paper); background: var(--cream); box-shadow: var(--shadow); transform: rotate(-2deg); }
+.adopt-spot-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.adopt-spot .adopt-button-kicker { margin: 0; align-self: end; }
+.adopt-spot h2 { margin: 2px 0 0; font-size: clamp(26px, 7vw, 40px); line-height: 1; overflow-wrap: anywhere; }
+.adopt-spot-facts { margin: 4px 0 0; align-self: start; font-size: 14px; font-weight: 700; color: var(--ink-2); overflow-wrap: anywhere; }
+.adopt-spot-why, .adopt-spot-go { grid-column: 1 / -1; }
+.adopt-spot-why { margin: 14px 0 12px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+.adopt-spot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.adopt-spot-go .btn { min-width: 0; }
+.adopt-spot-all { font-size: 14px; font-weight: 700; color: var(--brand-text); }
+@media (min-width: 620px) {
+  .adopt-spot { grid-template-columns: 200px minmax(0, 1fr); column-gap: 26px; padding: 22px; }
+  .adopt-spot-text { display: block; min-width: 0; }
+  .adopt-spot-photo { grid-row: auto; }
+  .adopt-spot-why { margin-top: 10px; max-width: 52ch; }
+}
+
+/* The crowning, at the end of the Championship's reveal. */
+.reveal-summary.is-champion { position: relative; isolation: isolate; overflow: hidden; padding-top: 26px; }
+.reveal-champ { position: relative; width: min(62%, 230px); margin: 0 auto 16px; }
+.reveal-champ .photo { border-radius: 14px; border: 6px solid var(--paper); box-shadow: 0 16px 30px -16px rgba(31, 43, 40, 0.55); transform: rotate(-2deg); }
+.reveal-champ .crown-mark { position: absolute; top: -24px; left: -14px; fill: var(--sun); stroke: var(--on-accent); transform: rotate(-14deg); filter: drop-shadow(0 4px 6px rgba(31, 43, 40, 0.35)); }
+.reveal-champ-kicker { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brand-text); }
+.reveal-summary h3.reveal-champ-name { margin: 4px 0 0; font-family: var(--display-xl); font-size: clamp(40px, 11vw, 62px); line-height: 0.95; letter-spacing: -0.03em; overflow-wrap: anywhere; text-wrap: balance; }
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-champ .photo { animation: champ-settle 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .reveal-champ .crown-mark { animation: crown-drop 800ms 450ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .reveal-champ-kicker { animation: fadein 400ms 900ms var(--ease) both; }
+  .reveal-champ-name { animation: champ-reveal 620ms 1050ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .is-champion .reveal-sum, .is-champion .btn { animation: fadein 400ms 1500ms var(--ease) both; }
+}
+@keyframes champ-reveal { from { opacity: 0; transform: translateY(14px) scale(0.96); filter: blur(3px); } }

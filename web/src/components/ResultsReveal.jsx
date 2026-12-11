@@ -5,6 +5,7 @@ import { useReducedMotion } from '../lib/hooks.js'
 import { isUpset, matchupStanding } from '../lib/rank.js'
 import { countAt, revealRound, roundSummary, roundHeadlines } from '../lib/reveal.js'
 import { roundLabel } from '../lib/rounds.js'
+import Confetti from './Confetti.jsx'
 import { useContest } from './ContestContext.jsx'
 import { FaceOff } from './FaceOff.jsx'
 import { Check } from './Icons.jsx'
@@ -102,13 +103,21 @@ function Summary({ c, label, standings, next, nextRound }) {
   const past = nextRound?.status === 'resolved'
   const champion = !nextRound && standings.length === 1 ? (standings[0].winner === standings[0].a.id ? standings[0].a.entry : standings[0].b.entry) : null
   return (
-    <div className="reveal-summary">
+    <div className={`reveal-summary${champion ? ' is-champion' : ''}`}>
       {champion ? (
         <>
-          <p className="reveal-crown">
-            <CrownMark size={34} />
+          {/* The last step of the last reveal: the face, the crown landing
+              on it, then the name. */}
+          <Confetti />
+          <div className="reveal-champ">
+            <PetPhoto entry={champion} width={480} square alt="" />
+            <CrownMark size={52} />
+          </div>
+          <p className="reveal-champ-kicker">{c.contest?.year} champion</p>
+          <h3 className="reveal-champ-name">{champion.pet_name}</h3>
+          <p className="reveal-sum">
+            {champion.town ? `Of ${champion.town}. ` : ''}The {c.contest?.name || 'champion'}.
           </p>
-          <h3>{champion.pet_name} is the champion</h3>
           <a className="btn btn-primary" href="#/results">
             See the final bracket
           </a>
