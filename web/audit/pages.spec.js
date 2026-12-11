@@ -18,6 +18,19 @@ async function settle(page) {
   await page.evaluate(() => document.fonts.ready)
 }
 
+// Entrances and colour transitions run to their end first: axe reads a
+// half-faded label as low contrast, and one still at opacity 0 not at all.
+async function still(page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  )
+}
+
 async function audit(page) {
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze()
   const report = violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.map((n) => n.target.join(' ')).slice(0, 5).join('\n    ')}`)
@@ -144,6 +157,7 @@ for (const scheme of ['light', 'dark']) {
       await page.getByRole('button', { name: /^Tale of the tape/ }).first().click()
       await expect(page.getByRole('dialog', { name: /tale of the tape/ })).toBeVisible()
       await expect(page.getByText('Open Round', { exact: true })).toBeVisible()
+      await still(page)
       await audit(page)
     })
 
@@ -164,6 +178,7 @@ for (const scheme of ['light', 'dark']) {
       await page.getByRole('button', { name: 'Watch the results' }).click()
       await page.getByRole('button', { name: 'Skip to the end' }).click()
       await expect(page.getByText(/^\d{4} champion$/)).toBeVisible()
+      await still(page)
       await audit(page)
     })
   })
