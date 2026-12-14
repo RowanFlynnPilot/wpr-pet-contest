@@ -719,6 +719,34 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .sb-tug { height: 8px; margin-top: 12px; border-radius: 4px; background: var(--board-cell); overflow: hidden; }
 .sb-tug i { display: block; height: 100%; border-radius: 4px; background: var(--sun); transition: width 600ms var(--ease); }
 
+/* The Championship on Home (components/TitleBout.jsx): the board as a poster. */
+.bout { padding: clamp(14px, 3vw, 30px); border-radius: 22px; }
+.bout-title { margin: clamp(4px, 1vw, 10px) 0 clamp(14px, 2.4vw, 26px); font-size: clamp(36px, 8vw, 84px); line-height: 0.96; color: #fff; text-align: center; text-wrap: balance; }
+.bout-title em { font-style: normal; color: var(--sun); }
+.bout-ring { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: repeat(5, auto); column-gap: clamp(6px, 2vw, 26px); }
+.bout-corner { grid-row: 1 / span 5; grid-column: 1; display: grid; grid-template-rows: subgrid; justify-items: center; row-gap: 8px; min-width: 0; text-align: center; }
+@supports not (grid-template-rows: subgrid) { .bout-corner { grid-template-rows: none; align-content: start; } }
+.bout-photo { position: relative; display: block; width: min(100%, 400px, 40svh); border-radius: clamp(14px, 2.4vw, 28px); }
+.bout-photo .photo { border-radius: inherit; box-shadow: 0 0 0 3px var(--board-ring), 0 26px 44px -26px rgba(0, 0, 0, 0.8); }
+.bout-corner.lead .bout-photo .photo { box-shadow: 0 0 0 4px var(--sun), 0 26px 44px -26px rgba(0, 0, 0, 0.8); }
+.bout-photo .crown-mark { position: absolute; top: clamp(-22px, -2.4vw, -12px); left: clamp(-12px, -1vw, -6px); width: clamp(30px, 5vw, 52px); height: auto; fill: var(--sun); stroke: var(--accent-ink); transform: rotate(-14deg); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4)); }
+.bout-name { align-self: center; max-width: 100%; margin-top: 6px; font-family: var(--display); font-size: clamp(22px, 4.6vw, 48px); font-weight: 700; line-height: 1.04; color: #fff; text-decoration: none; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+@media (hover: hover) and (pointer: fine) { .bout-name:hover { text-decoration: underline; text-underline-offset: 4px; } }
+.bout-meta { font-family: var(--mono); font-size: clamp(11.5px, 1.3vw, 14px); color: var(--board-dim); overflow-wrap: anywhere; }
+.bout .sb-digits { font-size: clamp(30px, 8.4vw, 72px); }
+.bout .sb-digits[data-cells='4'] { font-size: clamp(25px, 6.8vw, 64px); }
+.bout .sb-digits[data-cells='5'] { font-size: clamp(20px, 5.5vw, 54px); }
+.bout .sb-digits[data-cells='6'] { font-size: clamp(17px, 4.6vw, 46px); }
+.bout .sb-digits[data-cells='7'] { font-size: clamp(14px, 4vw, 40px); }
+.btn.bout-vote { width: min(100%, 400px, 40svh); min-width: min(100%, 150px); margin-top: 6px; background: var(--sun); color: var(--on-accent); border-color: transparent; white-space: normal; padding-inline: clamp(8px, 2.4vw, 24px); border-radius: 16px; line-height: 1.2; }
+.bout-vote span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .btn.bout-vote { font-size: 15px; } }
+.bout-corner:last-child { grid-column: 3; }
+.bout-vs { grid-row: 1; grid-column: 2; align-self: center; font-family: var(--display); font-size: clamp(16px, 3vw, 34px); font-weight: 800; color: var(--sun); }
+.bout .sb-tug { height: clamp(8px, 1.2vw, 14px); margin-top: clamp(16px, 2.4vw, 26px); border-radius: 999px; }
+.bout-line { margin: 10px 0 4px; font-size: clamp(15px, 2vw, 20px); font-weight: 700; text-align: center; color: #fff; }
+@media (prefers-reduced-motion: no-preference) { .bout-corner:first-child .bout-photo { animation: kickoff-a 620ms var(--ease) 120ms both; } .bout-corner:last-child .bout-photo { animation: kickoff-b 620ms var(--ease) 120ms both; } }
+
 /* The final hour (lib/finalHour.js): a dark strip, so it never reads as a bonus. */
 .bonus-bar.final-hour { background: var(--teal-deep); color: #fff; }
 .bonus-bar.final-hour strong { color: var(--sun); }

@@ -178,6 +178,21 @@ for (const scheme of ['light', 'dark']) {
       }
     })
 
+    // The Championship takes Home's first screen (components/TitleBout.jsx).
+    test('the Championship poster on Home', async ({ page, request }) => {
+      await request.get(`${MOCK}/__phase?set=bracket&stage=5`)
+      try {
+        await page.goto('/#/')
+        await settle(page)
+        await expect(page.getByRole('heading', { level: 1, name: 'One crown. Two pets.' })).toBeVisible()
+        await expect(page.getByRole('button', { name: /^Vote for / })).toHaveCount(2)
+        await still(page)
+        await audit(page)
+      } finally {
+        await request.get(`${MOCK}/__phase?set=bracket&stage=2`)
+      }
+    })
+
     test('the round’s adoptable pet', async ({ page, request }) => {
       await request.get(`${MOCK}/__phase?set=bracket`)
       await page.goto('/#/bracket')
