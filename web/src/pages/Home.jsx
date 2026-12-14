@@ -30,6 +30,7 @@ import { entryPhotoUrl } from '../lib/photos.js'
 import Sponsor, { showsSlot } from '../components/Sponsor.jsx'
 import { FaceOff, UpsetLamp } from '../components/FaceOff.jsx'
 import RaceChart from '../components/RaceChart.jsx'
+import TitleBout, { useTitleBout } from '../components/TitleBout.jsx'
 import RoundPulse from '../components/RoundPulse.jsx'
 import { ResultsCard } from '../components/ResultsReveal.jsx'
 import RoundKickoff from '../components/RoundKickoff.jsx'
@@ -551,6 +552,8 @@ export default function Home() {
   const { entries, byId } = useEntries(c.contest?.id)
   const openRound = c.round?.kind === 'open' && ['voting', 'counting'].includes(c.phase)
   const { totals } = useRoundTotals(openRound ? c.round.id : null)
+  // The Championship takes Home's first screen (components/TitleBout.jsx).
+  const bout = useTitleBout(c, byId)
   useDocumentTitle(`${c.contest ? c.contest.name : 'Pet contest'} — ${NEWSROOM.name}`)
 
   if (c.roundsError) {
@@ -616,10 +619,16 @@ export default function Home() {
   const favEarly = raised || Boolean(SPONSORS.presenting)
   return (
     <>
-      <div className="wrap">
-        <RoundKickoff byId={byId} />
-      </div>
-      <Arena c={c} entries={entries} byId={byId} totals={totals} />
+      {bout ? (
+        <TitleBout c={c} round={bout.round} st={bout.st} />
+      ) : (
+        <>
+          <div className="wrap">
+            <RoundKickoff byId={byId} />
+          </div>
+          <Arena c={c} entries={entries} byId={byId} totals={totals} />
+        </>
+      )}
       <div className="wrap">
         {finaleFull && (
           <div className="section" style={{ paddingTop: 20, paddingBottom: 0 }}>
