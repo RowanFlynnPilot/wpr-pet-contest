@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { hostSized, postHeight, postNav } from '../lib/embed.js'
 import { EMBEDDED } from '../lib/env.js'
 import { Close } from './Icons.jsx'
@@ -96,7 +97,12 @@ export default function Modal({ label, onClose, children, head, locked = false, 
     }
   }, [])
 
-  return (
+  // On the body, never where it was opened from: a matchup card clips its
+  // contents, and one with a transform (the pulse on a card a link points at)
+  // would become what `position: fixed` measures from, leaving the dialog a
+  // sliver inside the card. It also keeps the dialog out of the shell that a
+  // takeover hides.
+  return createPortal(
     <div
       className={`modal-backdrop${className ? ` ${className}-backdrop` : ''}`}
       onMouseDown={(e) => {
@@ -110,6 +116,7 @@ export default function Modal({ label, onClose, children, head, locked = false, 
         {head}
         <div className="modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

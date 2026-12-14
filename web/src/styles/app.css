@@ -778,6 +778,14 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .kickoff-names { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.15; text-align: center; }
 .kickoff-names span { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 @media (hover: hover) and (pointer: fine) { .kickoff-pairs a:hover { background: rgba(255, 255, 255, 0.55); } }
+/* The Final Four and the Championship: two pairs or one, so each is drawn large enough to fill the band. */
+.kickoff-pairs.big { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kickoff-pairs.big li:only-child { max-width: 520px; }
+.kickoff-pairs.big a { height: 100%; align-content: start; gap: 10px; padding: clamp(12px, 2vw, 22px) clamp(8px, 1.6vw, 20px) clamp(10px, 1.6vw, 18px); border-radius: 18px; }
+.kickoff-pairs.big .kickoff-face { flex-basis: 168px; }
+.kickoff-pairs.big .kickoff-face .photo { box-shadow: 0 0 0 4px var(--paper), 0 10px 22px -10px rgba(0, 0, 0, 0.55); }
+.kickoff-pairs.big .kickoff-vs { margin: 0 clamp(-10px, -1vw, -5px); padding: clamp(3px, 0.6vw, 7px) clamp(6px, 1vw, 12px); font-size: clamp(11px, 1.3vw, 16px); }
+.kickoff-pairs.big .kickoff-names { font-size: clamp(14px, 1.7vw, 21px); }
 @keyframes kickoff-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes kickoff-a { from { opacity: 0; transform: translateX(-26px) rotate(-10deg); } to { opacity: 1; transform: none; } }
 @keyframes kickoff-b { from { opacity: 0; transform: translateX(26px) rotate(10deg); } to { opacity: 1; transform: none; } }

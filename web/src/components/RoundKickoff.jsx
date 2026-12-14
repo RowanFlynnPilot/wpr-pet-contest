@@ -36,6 +36,8 @@ export default function RoundKickoff({ byId }) {
   if (!pairs.length) return null
   const label = roundLabel(round.seq, c.bracketSize)
   const one = pairs.length === 1
+  // Four pets or fewer: the faces get the room the pairs no longer need.
+  const big = pairs.length <= 2
   return (
     <section className="kickoff" aria-label={`The ${label} has begun`}>
       {fresh && <Confetti count={40} />}
@@ -53,17 +55,17 @@ export default function RoundKickoff({ byId }) {
           Vote in the {label} <Arrow size={15} />
         </a>
       </div>
-      <ol className="kickoff-pairs">
+      <ol className={`kickoff-pairs${big ? ' big' : ''}`}>
         {pairs.map((p, i) => (
           <li key={p.id} style={{ '--i': i }}>
             <a href={`#/bracket?m=${p.id}`} aria-label={`${p.a.pet_name} versus ${p.b.pet_name}`}>
               <span className="kickoff-faces" aria-hidden="true">
                 <span className="kickoff-face a">
-                  <PetPhoto entry={p.a} width={160} square alt="" />
+                  <PetPhoto entry={p.a} width={big ? 320 : 160} square alt="" />
                 </span>
                 <span className="kickoff-vs">vs</span>
                 <span className="kickoff-face b">
-                  <PetPhoto entry={p.b} width={160} square alt="" />
+                  <PetPhoto entry={p.b} width={big ? 320 : 160} square alt="" />
                 </span>
               </span>
               <span className="kickoff-names" aria-hidden="true">
