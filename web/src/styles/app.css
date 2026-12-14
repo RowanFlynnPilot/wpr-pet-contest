@@ -786,6 +786,13 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .kickoff-pairs.big .kickoff-face .photo { box-shadow: 0 0 0 4px var(--paper), 0 10px 22px -10px rgba(0, 0, 0, 0.55); }
 .kickoff-pairs.big .kickoff-vs { margin: 0 clamp(-10px, -1vw, -5px); padding: clamp(3px, 0.6vw, 7px) clamp(6px, 1vw, 12px); font-size: clamp(11px, 1.3vw, 16px); }
 .kickoff-pairs.big .kickoff-names { font-size: clamp(14px, 1.7vw, 21px); }
+/* On a phone, and in a narrow frame, two across leaves a name about 50px: one pair to a row, so a name stays whole. */
+@media (max-width: 520px) {
+  .kickoff-pairs.big { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .kickoff-pairs.big .kickoff-face { flex-basis: 88px; }
+  .kickoff-pairs.big .kickoff-names { width: min(100%, 208px); margin-inline: auto; font-size: 16px; }
+  .kickoff-pairs.big .kickoff-vs { font-size: 12px; }
+}
 @keyframes kickoff-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes kickoff-a { from { opacity: 0; transform: translateX(-26px) rotate(-10deg); } to { opacity: 1; transform: none; } }
 @keyframes kickoff-b { from { opacity: 0; transform: translateX(26px) rotate(10deg); } to { opacity: 1; transform: none; } }
