@@ -15,6 +15,8 @@ import { useDocumentTitle } from '../lib/hooks.js'
 import { MAX_BYTES, photoType, prepareUpload } from '../lib/image.js'
 import { OTHER_TOWN, TOWNS } from '../lib/towns.js'
 import { EMPTY_ENTRY as EMPTY, LIMITS, PROFILE_FIELDS, validateEntry } from '../lib/entryForm.js'
+import { clearDraft, loadDraft, saveDraft } from '../lib/entryDraft.js'
+import { suggestEmail } from '../lib/emailTypo.js'
 import PhotoTips from '../components/PhotoTips.jsx'
 
 // Exactly this, and never HEIC: when `accept` leaves HEIC out, iOS converts
@@ -86,7 +88,7 @@ function PhotoField({ photo, preparing, onPick, error }) {
   )
 }
 
-function TextField({ id, label, value, onChange, error, hint, optional, max, ...rest }) {
+function TextField({ id, label, value, onChange, error, hint, optional, max, note, ...rest }) {
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
   return (
     <div className="field" id={`field-${id}`}>
@@ -104,6 +106,7 @@ function TextField({ id, label, value, onChange, error, hint, optional, max, ...
           {error}
         </span>
       )}
+      {note}
     </div>
   )
 }
@@ -246,14 +249,26 @@ function Success({ petName, photo, contest, votingAt, onAnother }) {
 // Round 1's scheduled start (staff can move it, 0036), or when entries close.
 const votingOpensAt = (c) => c.nextRound?.opens_at || c.contest?.submissions_close_at || null
 
+// The form mounts once the contest is known, so it can open with whatever
+// this browser kept for that contest (lib/entryDraft.js).
 export default function Enter({ route }) {
   const c = useContest()
+  if (c.loading) return <div className="wrap section" aria-busy="true" />
+  return <EnterForm key={c.contest?.id || 'none'} c={c} route={route} />
+}
+
+function EnterForm({ c, route }) {
   // A late-entry pass (0039): a link staff send one person, good while the
   // Open Round runs and before Last Chance. The server decides whether it is
   // still valid; this only opens the form for it.
   const latePass = route?.params?.pass || ''
   const late = Boolean(latePass) && c.phase === 'voting' && c.round?.seq === 1 && !c.overtime
-  const [v, setV] = useState(EMPTY)
+  // What was typed is kept in this browser, so a reload or a phone that
+  // drops the page mid-photo does not empty the form.
+  const contestId = c.contest?.id || null
+  const [kept] = useState(() => (contestId ? loadDraft(contestId) : null))
+  const [v, setV] = useState(() => (kept ? { ...EMPTY, ...kept } : EMPTY))
+  const [restored, setRestored] = useState(Boolean(kept))
   const [photo, setPhoto] = useState(null)
   const [thumb, setThumb] = useState(null)
   const [preparing, setPreparing] = useState(false)
@@ -264,6 +279,26 @@ export default function Enter({ route }) {
   useDocumentTitle(`Enter your pet — ${NEWSROOM.name}`)
 
   const set = (key) => (value) => setV((prev) => ({ ...prev, [key]: value }))
+
+  useEffect(() => {
+    if (!contestId || done) return undefined
+    const t = setTimeout(() => saveDraft(contestId, v), 400)
+    return () => clearTimeout(t)
+  }, [contestId, v, done])
+  function startOver() {
+    clearDraft()
+    setV(EMPTY)
+    setErrors({})
+    setRestored(false)
+  }
+
+  // "Did you mean gmail.com?" (lib/emailTypo.js), asked once the reader
+  // leaves the field. A suggestion only: the address is theirs to keep.
+  const [emailTip, setEmailTip] = useState(null)
+  const setEmail = (value) => {
+    setEmailTip(null)
+    set('owner_email')(value)
+  }
 
   async function pick(file) {
     if (!file) return
@@ -318,6 +353,8 @@ export default function Enter({ route }) {
     setBusy(true)
     try {
       await submitEntry(form)
+      clearDraft()
+      setRestored(false)
       track('Entry Submitted', { species: v.species })
       setDone(v.pet_name.trim())
       window.scrollTo(0, 0)
@@ -328,7 +365,6 @@ export default function Enter({ route }) {
     }
   }
 
-  if (c.loading) return <div className="wrap section" aria-busy="true" />
   if (c.phase !== 'submissions' && !late) {
     return (
       <div className="wrap section">
@@ -391,6 +427,17 @@ export default function Enter({ route }) {
             <div className="notice error" role="alert" style={{ marginBottom: 16 }}>
               <span>
                 <strong>A few things need fixing.</strong> Check the {errorCount === 1 ? 'field' : `${errorCount} fields`} marked below.
+              </span>
+            </div>
+          )}
+
+          {restored && (
+            <div className="notice draft-kept" role="status" style={{ marginBottom: 16 }}>
+              <span>
+                <strong>We kept what you typed.</strong> Add your photo{photo ? '' : ' again'} and agree to the release to finish.{' '}
+                <button type="button" className="link-btn" onClick={startOver}>
+                  Start over
+                </button>
               </span>
             </div>
           )}
@@ -504,7 +551,21 @@ export default function Enter({ route }) {
               label="Your email"
               hint="Only for contest updates about your pet."
               value={v.owner_email}
-              onChange={set('owner_email')}
+              onChange={setEmail}
+              onBlur={() => setEmailTip(suggestEmail(v.owner_email))}
+              note={
+                // Always in the page, so a screen reader hears the question arrive.
+                <span className="email-tip" role="status">
+                  {emailTip && (
+                    <>
+                      Did you mean <strong>{emailTip}</strong>?{' '}
+                      <button type="button" className="link-btn" onClick={() => setEmail(emailTip)}>
+                        Yes, fix it
+                      </button>
+                    </>
+                  )}
+                </span>
+              }
               error={errors.owner_email}
               type="email"
               inputMode="email"
