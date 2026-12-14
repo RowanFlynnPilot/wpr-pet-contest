@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { NEWSROOM, SPONSORS } from '../config.js'
 import { useContest } from '../components/ContestContext.jsx'
 import MatchupCard from '../components/MatchupCard.jsx'
+import LiveStage, { STAGE_MAX } from '../components/LiveStage.jsx'
 import RoundPulse from '../components/RoundPulse.jsx'
 import { ReplayButton, ResultsCard } from '../components/ResultsReveal.jsx'
 import AdoptSpotlight from '../components/AdoptSpotlight.jsx'
@@ -49,12 +50,15 @@ function NextUp({ sides }) {
   )
 }
 
-export function BracketBoard({ c, byId, projected = null, focus = null }) {
+// `staged`: the live round is drawn large above (LiveStage), so here its
+// cards only keep the count, and a phone opens on the round before it.
+export function BracketBoard({ c, byId, projected = null, focus = null, staged = false }) {
   const wide = useMediaQuery('(min-width: 1000px)')
   const openId = c.phase === 'voting' && c.round?.kind === 'bracket' ? c.round.id : null
   const { matchups, totalsByRound } = useBracket(c.rounds, { openRoundId: openId })
   const cols = useMemo(() => bracketSkeleton(c.bracketSize, c.rounds, matchups), [c.bracketSize, c.rounds, matchups])
-  const defaultSeq = (cols.find((col) => col.round?.status === 'open') || [...cols].reverse().find((col) => col.round) || cols[0])?.seq
+  const openCol = cols.find((col) => col.round?.status === 'open')
+  const defaultSeq = ((staged && openCol && cols.find((col) => col.seq === openCol.seq - 1)) || openCol || [...cols].reverse().find((col) => col.round) || cols[0])?.seq
   const [pick, setPick] = useState(null)
   const selected = pick ?? defaultSeq
   // A link to one matchup (#/bracket?m=<id>, from the kickoff band): bring it
@@ -78,14 +82,15 @@ export function BracketBoard({ c, byId, projected = null, focus = null }) {
     const sides = [prev.slots[slot * 2], prev.slots[slot * 2 + 1]].map((f) => advancing(f, f ? totalsByRound.get(f.round_id) : null, byId))
     return sides.some(Boolean) ? sides : null
   }
+  const onStage = (col) => staged && col.round?.id === openId
   const renderSlot = (col, m, slot) => (
-    <div className={`bracket-slot${m && m.id === focus ? ' is-focus' : ''}`} id={m ? `matchup-${m.id}` : undefined} style={{ '--row': slot }} key={m?.id || slot}>
+    <div className={`bracket-slot${m && m.id === focus && !onStage(col) ? ' is-focus' : ''}`} id={m && !onStage(col) ? `matchup-${m.id}` : undefined} style={{ '--row': slot }} key={m?.id || slot}>
       {projected && col.seq === 2 ? (
         <MatchupCard projected={projected[slot]} byId={byId} />
       ) : !m && preview(col, slot) ? (
         <NextUp sides={preview(col, slot)} />
       ) : (
-        <MatchupCard matchup={m} totals={m ? totalsByRound.get(m.round_id) : null} byId={byId} round={col.round} live={Boolean(m) && col.round?.id === openId} />
+        <MatchupCard matchup={m} totals={m ? totalsByRound.get(m.round_id) : null} byId={byId} round={col.round} live={Boolean(m) && col.round?.id === openId} quiet={onStage(col)} />
       )}
     </div>
   )
@@ -188,6 +193,10 @@ export default function Bracket({ route }) {
   const liveBracketRound = c.phase === 'voting' && c.round?.kind === 'bracket' ? c.round : null
   const label = c.round ? roundLabel(c.round.seq, c.bracketSize) : null
   // The adoptable pet belongs to the bracket round being played, or the next one set.
+  // The last rounds have one or two matchups: they get the top of the page.
+  const { matchups } = useBracket(liveBracketRound ? c.rounds : [], { openRoundId: liveBracketRound?.id || null })
+  const liveCount = liveBracketRound ? matchups.filter((m) => m.round_id === liveBracketRound.id).length : 0
+  const staged = liveCount > 0 && liveCount <= STAGE_MAX
   const spotRound = liveBracketRound || c.rounds.find((r) => r.kind === 'bracket' && r.status !== 'resolved') || null
 
   let dek
@@ -224,6 +233,8 @@ export default function Bracket({ route }) {
         </div>
       )}
 
+      {staged && <LiveStage round={liveBracketRound} byId={byId} focus={focus} />}
+
       {hasBracket && <ResultsCard byId={byId} />}
 
       {liveBracketRound && <RoundPulse round={liveBracketRound} byId={byId} />}
@@ -246,7 +257,10 @@ export default function Bracket({ route }) {
           </p>
         </div>
       ) : (
-        <BracketBoard c={c} byId={byId} projected={projected} focus={focus} />
+        <>
+          {staged && <h2 className="stage-after">How they got here</h2>}
+          <BracketBoard c={c} byId={byId} projected={projected} focus={focus} staged={staged} />
+        </>
       )}
 
       {/* Under the board, never above it: the matchups are what the page is for. */}

@@ -161,6 +161,23 @@ for (const scheme of ['light', 'dark']) {
       await audit(page)
     })
 
+    // The last rounds draw their live matchups large above the board
+    // (components/LiveStage.jsx). The mock goes back to its first bracket
+    // round whatever happens, for the tests after this one.
+    test('the Final Four on the stage', async ({ page, request }) => {
+      await request.get(`${MOCK}/__phase?set=bracket&stage=4`)
+      try {
+        await page.goto('/#/bracket')
+        await settle(page)
+        await expect(page.getByRole('region', { name: /Final Four: voting now/ })).toBeVisible()
+        await expect(page.getByRole('heading', { name: 'How they got here' })).toBeVisible()
+        await still(page)
+        await audit(page)
+      } finally {
+        await request.get(`${MOCK}/__phase?set=bracket&stage=2`)
+      }
+    })
+
     test('the round’s adoptable pet', async ({ page, request }) => {
       await request.get(`${MOCK}/__phase?set=bracket`)
       await page.goto('/#/bracket')

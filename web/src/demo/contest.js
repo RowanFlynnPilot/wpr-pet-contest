@@ -110,6 +110,8 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
   let closing = 0
   // The live bracket round opened a moment ago: nobody has voted (dev only).
   let fresh = false
+  // Which bracket round is the live one: 2 the first, 4 the Final Four, 5 the Championship (dev only).
+  let stage = 2
   let data = DATASETS.includes(dataset) ? dataset : 'demo'
   const townList = towns && towns.length ? towns : TOWNS
   // 'jpg': the sample photos in public/sample-pets; 'svg': the drawn faces.
@@ -205,7 +207,7 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
       ranked.slice(0, 16).forEach((e, i) => { e.seed = i + 1 })
       const order = [1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11]
       let field = order.map((s) => ranked[s - 1])
-      const lastSeq = current === 'complete' ? 5 : 2
+      const lastSeq = current === 'complete' ? 5 : stage
       for (let seq = 2; seq <= lastSeq; seq++) {
         const open = current === 'bracket' && seq === lastSeq
         const r = {
@@ -440,6 +442,10 @@ export function createMock({ phase = 'open', scale = 1, region = 'Marathon Count
     setClosing(minutes) {
       closing = Math.max(0, Number(minutes) || 0)
       return closing
+    },
+    setStage(seq) {
+      stage = Math.min(5, Math.max(2, Math.round(Number(seq)) || 2))
+      return stage
     },
     setFresh(on) {
       fresh = Boolean(on)

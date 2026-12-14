@@ -26,18 +26,20 @@ export function wonLine(id, round, matchups, totalsByRound, byId) {
 // An answer stands alone in its cell, so it starts with a capital, as a chip does.
 const cap = (text) => String(text || '').replace(/^\p{Ll}/u, (ch) => ch.toUpperCase())
 
-// The rows of the tape: a label and each pet's answer. A row neither pet
-// answers is left out; a row one pet skipped keeps a dash on that side, said
-// aloud as "not given".
+// The rows of the tape: a label and each pet's answer. The owners' answers
+// show only where both pets gave one: a dash beside three lines about the
+// other pet reads as the lesser pet, and the tape sets like beside like. The
+// contest's own rows (seed, town, how it got here) keep a dash for a side
+// with nothing, said aloud as "not given".
 export function tapeRows({ a, b, openVotes, lastA, lastB, lastLabel }) {
   const rows = [
     { label: 'Seed', a: a.seed != null ? `No. ${a.seed}` : '', b: b.seed != null ? `No. ${b.seed}` : '' },
     { label: 'From', a: a.entry.town || '', b: b.entry.town || '' },
-    ...PROFILE.map((p) => ({ label: p.label, a: cap(a.entry[p.key]), b: cap(b.entry[p.key]) })),
+    ...PROFILE.map((p) => ({ label: p.label, a: cap(a.entry[p.key]), b: cap(b.entry[p.key]), both: true })),
     { label: 'Open Round', a: openVotes(a.id), b: openVotes(b.id) },
     { label: lastLabel ? `In the ${lastLabel}` : '', a: lastA || '', b: lastB || '' },
   ]
-  return rows.filter((r) => r.label && (r.a || r.b))
+  return rows.filter((r) => r.label && (r.both ? r.a && r.b : r.a || r.b))
 }
 
 // A reader's "Squishmallows/Daycare" is one long word to the browser, which
