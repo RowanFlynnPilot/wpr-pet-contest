@@ -18,7 +18,7 @@ import VoteButton from './VoteButton.jsx'
 // approved entry is loaded). "TBD" is only for a slot not yet decided.
 const sideName = (side) => side.entry?.pet_name || (side.id ? 'Removed' : 'TBD')
 
-function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '', lead = false, took = false, live = false, base = 0 }) {
+function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '', lead = false, took = false, live = false, base = 0, big = false }) {
   const e = side.entry
   // The count rolls to each new total as the polls land.
   const votes = useRollingNumber(side.votes || 0)
@@ -29,7 +29,7 @@ function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '
       <span className="matchup-seed" aria-label={`Seed ${seedOverride ?? side.seed ?? ''}`}>
         {seedOverride ?? side.seed ?? '–'}
       </span>
-      <PetPhoto entry={e} width={120} square alt="" />
+      <PetPhoto entry={e} width={big ? 480 : 120} square alt="" />
       {/* In front right now: a gold ring on the face and a small crown. */}
       {lead && (
         <svg className="matchup-crown" width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
@@ -69,8 +69,11 @@ function Side({ side, cls, share, showVotes, seedOverride, recent = 0, since = '
 }
 
 // One head-to-head. `live` adds vote buttons; `projected` draws a pairing
-// that does not exist yet ("if voting ended now").
-export default function MatchupCard({ matchup, totals, byId, round, live = false, projected = null }) {
+// that does not exist yet ("if voting ended now"). `big` is the card on the
+// bracket's stage (components/LiveStage.jsx): the two pets side by side,
+// faces large. `quiet` is the same matchup in the board under the stage:
+// the count and nothing to press, so the page has one place to vote.
+export default function MatchupCard({ matchup, totals, byId, round, live = false, projected = null, big = false, quiet = false }) {
   const c = useContest()
   const [racing, setRacing] = useState(false)
   const [taping, setTaping] = useState(false)
@@ -120,18 +123,18 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
   const hot = live && !decided && !flipped && hottest?.id === matchup.id
   // Who is in front on a live card (a tie goes to the better seed, as it would at the buzzer).
   const leading = live && !decided && total > 0 && s.a.entry && s.b.entry ? s.leader : null
-  const lit = upset || close || flipped || hot
-  const hasRace = (live || decided) && s.a.entry && s.b.entry && round?.opens_at && total > 0
+  const lit = !quiet && (upset || close || flipped || hot)
+  const hasRace = !quiet && (live || decided) && s.a.entry && s.b.entry && round?.opens_at && total > 0
   // A round's first minutes: two zeros and two empty bars read as a dead
   // card, so the card says what the next vote does instead.
-  const fresh = live && !decided && total === 0 && s.a.entry && s.b.entry
+  const fresh = !quiet && live && !decided && total === 0 && s.a.entry && s.b.entry
   // The two side by side, in their owners' words: on every card with both
   // pets, a round not yet open included, where it is the preview.
-  const hasTape = Boolean(s.a.entry && s.b.entry && round)
+  const hasTape = !quiet && Boolean(s.a.entry && s.b.entry && round)
   return (
-    <div className={`matchup${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${close && finalMinutes(c) ? ' is-final' : ''}${hot ? ' is-hot' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
-      <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} recent={recent(s.a.id)} since={since} lead={leading === 'a'} took={Boolean(flipped) && flipped === s.a.id} live={live && !decided} base={total} />
-      <Side side={s.b} cls={cls('b')} share={share(s.b.votes)} showVotes={live || decided} recent={recent(s.b.id)} since={since} lead={leading === 'b'} took={Boolean(flipped) && flipped === s.b.id} live={live && !decided} base={total} />
+    <div className={`matchup${big ? ' is-big' : ''}${live ? ' is-live' : ''}${upset ? ' is-upset' : ''}${close ? ' is-close' : ''}${close && finalMinutes(c) ? ' is-final' : ''}${hot ? ' is-hot' : ''}${flipped ? ' lead-changed' : ''}`} role="group" aria-label={names}>
+      <Side side={s.a} cls={cls('a')} share={share(s.a.votes)} showVotes={live || decided} recent={recent(s.a.id)} since={since} lead={leading === 'a'} took={Boolean(flipped) && flipped === s.a.id} live={live && !decided} base={total} big={big} />
+      <Side side={s.b} cls={cls('b')} share={share(s.b.votes)} showVotes={live || decided} recent={recent(s.b.id)} since={since} lead={leading === 'b'} took={Boolean(flipped) && flipped === s.b.id} live={live && !decided} base={total} big={big} />
       {walkover && (
         <p className="matchup-foot small muted" style={{ margin: 0 }}>
           {remaining.pet_name} advances: its opponent is out of the contest.
@@ -186,12 +189,12 @@ export default function MatchupCard({ matchup, totals, byId, round, live = false
       )}
       {taping && <TaleOfTape st={s} round={round} byId={byId} live={live} onClose={() => setTaping(false)} />}
       {racing && <RaceModal st={s} round={round} live={live} onClose={() => setRacing(false)} />}
-      {live && s.a.entry && s.b.entry && (
+      {live && !quiet && s.a.entry && s.b.entry && (
         <div className="matchup-foot">
-          <VoteButton entry={s.a.entry} round={round} className="btn btn-ghost btn-sm">
+          <VoteButton entry={s.a.entry} round={round} className={big ? 'btn btn-primary' : 'btn btn-ghost btn-sm'}>
             <span className="btn-clip">Vote {s.a.entry.pet_name}</span>
           </VoteButton>
-          <VoteButton entry={s.b.entry} round={round} className="btn btn-ghost btn-sm">
+          <VoteButton entry={s.b.entry} round={round} className={big ? 'btn btn-primary' : 'btn btn-ghost btn-sm'}>
             <span className="btn-clip">Vote {s.b.entry.pet_name}</span>
           </VoteButton>
         </div>

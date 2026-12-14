@@ -1199,6 +1199,33 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 @media (hover: hover) and (pointer: fine) { a.matchup-next-side:hover .matchup-next-name { text-decoration: underline; opacity: 1; } }
 .matchup-tbd { padding: 22px 12px; text-align: center; font-size: 13px; color: var(--muted); font-style: italic; }
 
+/* The bracket's stage (components/LiveStage.jsx): the Final Four and the Championship, drawn large above the board. */
+.stage { --face: clamp(108px, 15vw, 190px); display: grid; gap: 16px; margin: 0 0 22px; }
+@media (min-width: 820px) { .stage:not(.solo) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stage.solo { --face: clamp(120px, 24vw, 250px); max-width: 780px; margin-inline: auto; }
+.stage-after { margin: 26px 0 10px; font-size: 20px; }
+.matchup.is-big { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; border-radius: 18px; box-shadow: var(--shadow-lift); }
+.matchup.is-big > .matchup-meta, .matchup.is-big > .matchup-foot { grid-column: 1 / -1; }
+.matchup.is-big::after { content: "vs"; position: absolute; left: 50%; top: calc(18px + var(--face) / 2); transform: translate(-50%, -50%); z-index: 1; padding: 5px 10px; border-radius: 999px; background: var(--teal-deep); color: #fff; font-family: var(--display); font-size: 13px; font-weight: 800; text-transform: uppercase; pointer-events: none; }
+.matchup.is-big .matchup-side { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 4px; padding: 18px 12px 18px; text-align: center; }
+/* One set of rows for both pets, so a name on two lines does not push its count below the other's. */
+@supports (grid-template-rows: subgrid) { .matchup.is-big .matchup-side { grid-row: span 4; grid-template-rows: subgrid; row-gap: 4px; } .matchup.is-big .matchup-name { align-self: center; } }
+.matchup.is-big .matchup-side + .matchup-side { border-top: 0; border-left: 1px dashed var(--rule); }
+.matchup.is-big .matchup-side .photo { order: -1; width: var(--face); border-radius: 16px; margin-bottom: 6px; }
+.matchup.is-big .matchup-name { max-width: 100%; font-size: clamp(18px, 2.6vw, 28px); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.matchup.is-big .matchup-seed { order: 1; font-size: 13px; }
+.matchup.is-big .matchup-seed::before { content: "No. "; }
+.matchup.is-big .matchup-votes { order: 2; margin-top: 4px; font-size: clamp(28px, 4.6vw, 46px); line-height: 1; text-align: center; }
+.matchup.is-big .matchup-recent { font-size: 13px; vertical-align: middle; }
+.matchup.is-big .matchup-side .bar { height: 6px; }
+.matchup.is-big .matchup-side.a .bar { left: auto; right: 0; }
+.matchup.is-big .matchup-crown { left: calc(50% - var(--face) / 2 - 8px); top: 6px; width: 32px; height: 25px; }
+.matchup.is-big .matchup-side.took .matchup-crown { animation-name: crown-on; }
+.matchup.is-big .matchup-meta { padding-left: 4px; }
+.matchup.is-big .matchup-foot { gap: 10px; padding: 12px 14px; }
+.matchup.is-big .matchup-foot .btn { min-height: 48px; font-size: 16px; }
+.matchup.is-big .btn-clip { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-wrap: balance; }
+
 /* The champion: the one sun field in the contest, where the road ends. */
 .champion {
   position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 22px; align-items: center;

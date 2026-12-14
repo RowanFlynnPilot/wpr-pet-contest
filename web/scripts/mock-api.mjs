@@ -68,6 +68,8 @@ createServer((req, res) => {
     if (url.searchParams.has('closing')) mock.setClosing(url.searchParams.get('closing'))
     // &fresh=1: the live bracket round has no votes yet (its first minutes); &fresh=0 undoes it.
     if (url.searchParams.has('fresh')) mock.setFresh(url.searchParams.get('fresh') === '1')
+    // &stage=4: the Final Four is the live bracket round (5: the Championship; 2 undoes it).
+    if (url.searchParams.has('stage')) mock.setStage(url.searchParams.get('stage'))
     return json(res, 200, { phase: mock.phase })
   }
 
