@@ -232,6 +232,19 @@
   --masthead-muted: var(--muted);
   --masthead-rule: var(--rule);
   --masthead-rule-strong: var(--slate);
+  /* A token made from var() is worked out where it is declared and inherited
+     as a finished color, so everything :root derives from a token this block
+     changes has to be said again here: the old names for the tints, and the
+     mixes with the paper. Without these the desk gets :root's dark ones under
+     a dark OS. (The dark blocks and the themes sit on :root itself, so they
+     need no such list.) */
+  --teal-tint: var(--brand-tint);
+  --teal-wash: var(--brand-wash);
+  --sun-tint: var(--accent-tint);
+  --red-tint: var(--danger-tint);
+  --accent-rule: color-mix(in oklab, var(--accent) 45%, var(--paper));
+  --accent-wash: color-mix(in oklab, var(--accent) 8%, var(--paper));
+  --danger-rule: color-mix(in oklab, var(--danger) 30%, var(--paper));
 }
 
 /* A second newsroom, for the sales demo (src/newsrooms.js: "The Example
