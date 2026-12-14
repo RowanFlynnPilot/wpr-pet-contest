@@ -221,6 +221,11 @@ p { margin: 0 0 0.8em; }
   display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius);
   background: var(--teal-wash); border: 1px solid var(--teal-tint); color: var(--ink); font-size: 15px;
 }
+/* The entry form's "did you mean" under the email field (lib/emailTypo.js). */
+.email-tip { display: block; font-size: 14.5px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+.email-tip:empty { display: none; }
+.email-tip:not(:empty) { margin-top: 6px; }
+.email-tip .link-btn { min-height: 28px; }
 .notice.warn { background: var(--sun-tint); border-color: var(--accent-soft); }
 .notice.error { background: var(--red-tint); border-color: var(--danger-rule); color: var(--danger-deeper); }
 .notice strong { display: block; margin-bottom: 2px; }
