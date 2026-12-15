@@ -6,7 +6,8 @@ import { lastChanceState, rankPool } from '../lib/lastChance.js'
 import { finalSeq } from '../lib/rounds.js'
 import { nextSprint, pickSprint } from '../lib/sprints.js'
 import { stamp } from '../lib/datetime.js'
-import { PUBLIC_URL } from '../lib/env.js'
+import { PUBLIC_URL, printedUrl } from '../lib/env.js'
+import { NEWSROOM } from '../config.js'
 import { contestPhase } from '../lib/phase.js'
 import { rankOpenRound, unvoted } from '../lib/rank.js'
 import { roundLabel } from '../lib/rounds.js'
@@ -245,7 +246,7 @@ export default function SocialDesk() {
   const [progress, setProgress] = useState(null)
   const [error, setError] = useState(null)
   const size = STAFF_SIZES.find((s) => s.id === sizeId)
-  const where = displayUrl(PUBLIC_URL)
+  const where = displayUrl(printedUrl(NEWSROOM))
 
   const groups = useMemo(() => {
     if (!data.data) return []

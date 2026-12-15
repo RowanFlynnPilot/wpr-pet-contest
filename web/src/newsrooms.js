@@ -15,6 +15,10 @@ export const NEWSROOMS = {
     name: 'Wausau Pilot & Review',
     shortName: 'WPR',
     url: 'https://wausaupilotandreview.com/',
+    // The page on the newsroom's own site that frames the contest. Printed
+    // on share images and the staff's social cards ("Vote at ..."). Links
+    // keep going to PUBLIC_URL: a plain iframe cannot open one pet.
+    contestPage: 'https://wausaupilotandreview.com/pet-contest/',
     tagline: 'Where Locals Look First For News',
     phone: '715-301-5539',
     city: 'Wausau',

@@ -511,13 +511,15 @@ export function sampleScene(contest, d, { fromCents = null } = {}) {
   const worse = fav.a.seed > fav.b.seed ? 'a' : 'b'
   const better = worse === 'a' ? 'b' : 'a'
   const upsetSt = { ...fav, [worse]: { ...fav[worse], votes: 226 }, [better]: { ...fav[better], votes: 212 }, leader: worse, tied: false, winner: null }
-  // A sponsored hour tomorrow evening on the newsroom's clock.
-  const eve = Math.ceil(d.at / day) * day + 24 * 3600e3
+  // A sponsored hour on the coming evening (6 p.m. Central), six to 30 hours
+  // out: always inside the day and a half the desk looks ahead.
+  let eve = Math.ceil(d.at / day) * day
+  if (eve - d.at < 6 * 3600e3) eve += day
   const hour = { starts_at: new Date(eve).toISOString(), ends_at: new Date(eve + 3600e3).toISOString() }
-  // The round's last day: it closes this evening (8 p.m. Central), never more
-  // than 23 hours out, so the deadline card always has something to say.
+  // The round's last day: it closes this evening (8 p.m. Central), always
+  // inside the next 24 hours, so the deadline card always has something to say.
   let close = Math.ceil(d.at / day) * day + 2 * 3600e3
-  if (close - d.at > 23 * 3600e3) close -= day
+  if (close - d.at > 24 * 3600e3) close -= day
   const lastDay = { ...sc.bracketRound, closes_at: new Date(close).toISOString() }
   return {
     contest,

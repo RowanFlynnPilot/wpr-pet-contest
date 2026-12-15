@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useRoundHourly } from '../lib/data.js'
-import { PUBLIC_URL } from '../lib/env.js'
+import { PUBLIC_URL, printedUrl } from '../lib/env.js'
+import { NEWSROOM } from '../config.js'
 import { apWhen, plural, TIME_ZONE } from '../lib/format.js'
 import { raceShareCopy } from '../lib/graphics/raceCopy.js'
 import { displayUrl } from '../lib/graphics/layout.js'
@@ -43,7 +44,7 @@ export default function RaceModal({ st, round, live, onClose }) {
   const [sharing, setSharing] = useState(false)
   const copy = raceShareCopy({ st, race, label, closesAt: round.closes_at, now: minute, decided, final: round.seq === finalSeq(c.bracketSize) })
   const pet = (p) => ({ entry: { id: p.entry.id, pet_name: p.entry.pet_name, photo_path: p.entry.photo_path }, votes: p.votes })
-  const shareData = { a: pet(st.a), b: pet(st.b), leader: st.tied ? null : st.leader, copy, race, from, to, days, where: displayUrl(PUBLIC_URL) }
+  const shareData = { a: pet(st.a), b: pet(st.b), leader: st.tied ? null : st.leader, copy, race, from, to, days, where: displayUrl(printedUrl(NEWSROOM)) }
   const message = `${copy.headline}: ${nameA} vs. ${nameB} in the ${label} of ${c.contest?.name || 'the pet contest'}. ${decided ? 'See the bracket' : 'Vote'}: ${PUBLIC_URL}`
   return (
     <Modal
