@@ -425,6 +425,14 @@ describe('the moments', () => {
     expect(s.hours).toHaveLength(2)
     expect(s.numbers.figures.map((f) => f.label)).toContain('votes cast')
   })
+
+  it('previews the deadline and the sponsored hours at any hour of the day', () => {
+    for (let h = 0; h < 24; h++) {
+      const s = sampleScene({ bracket_size: 16 }, { entries, shelters: [], at: NOW + h * 3600e3 })
+      expect(s.hours, `hour ${h}`).toHaveLength(2)
+      expect(s.closing.facts, `hour ${h}`).toBeTruthy()
+    }
+  })
 })
 
 describe('the field cards', () => {

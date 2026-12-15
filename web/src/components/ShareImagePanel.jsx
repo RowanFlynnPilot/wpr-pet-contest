@@ -1,7 +1,8 @@
 import { packShareLine } from '../lib/format.js'
 import { useEffect, useRef, useState } from 'react'
 import { canMakeVideo, makeOwnerVideo, VIDEO } from '../lib/graphics/video.js'
-import { PUBLIC_URL } from '../lib/env.js'
+import { PUBLIC_URL, printedUrl } from '../lib/env.js'
+import { NEWSROOM } from '../config.js'
 import { ownerLink, petPublicUrl, shareText, freeVoteOffered } from '../lib/share.js'
 import { track } from '../lib/analytics.js'
 import { keepsakeCopy, ownerCopy } from '../lib/graphics/content.js'
@@ -50,7 +51,7 @@ export default function ShareImagePanel({ entry, onClose, ready, contest, phase,
     entry: { id: entry.id, pet_name: entry.pet_name, town: entry.town, photo_path: entry.photo_path, seed: entry.seed },
     copy,
     votes: copy.showVotes ? votes || 0 : null,
-    where: displayUrl(PUBLIC_URL),
+    where: displayUrl(printedUrl(NEWSROOM)),
     shareUrl: url,
     splitPct: contest?.beneficiary_split_pct,
     shelterNames,
