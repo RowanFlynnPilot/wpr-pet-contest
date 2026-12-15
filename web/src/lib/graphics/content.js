@@ -4,9 +4,11 @@
 //   * the public sees the pet, never the owner: entries here carry only the
 //     public columns (pet_name, town, photo_path, seed)
 import { NEWSROOM } from '../../config.js'
-import { TIME_ZONE, andList, apDate, apDateTime, plural } from '../format.js'
-import { matchupStanding, votesToPass } from '../rank.js'
-import { bracketSeedOrder, finalSeq, roundLabel, roundShortLabel } from '../rounds.js'
+import { TIME_ZONE, andList, apDate, apDateTime, apTime, fmtMoney, plural } from '../format.js'
+import { climbers, isUpset, matchupStanding, votesToPass } from '../rank.js'
+import { windowTitle } from '../bonus.js'
+import { sprintParts } from '../sprints.js'
+import { bracketSeedOrder, bracketSkeleton, finalSeq, roundLabel, roundShortLabel } from '../rounds.js'
 import { clubLabel } from '../milestones.js'
 
 const done = (r) => r && (r.status === 'resolved' || r.status === 'closed')
@@ -181,6 +183,196 @@ export function matchupLine(st, { status = 'open' } = {}) {
   return `${name(lead)} leads ${name(trail)} by ${plural(lead.votes - trail.votes, 'vote')}`
 }
 
+// ---------------------------------------------------------------- moments
+
+// Open matchups where the worse seed leads (lib/rank.js isUpset): the
+// underdog, the favorite, and the gap. `cards` is matchupCards() output.
+export function upsetCards(cards = []) {
+  return cards
+    .filter((st) => !st.winner && st.a.entry && st.b.entry && isUpset(st))
+    .map((st) => {
+      const lead = st.leader === 'a' ? st.a : st.b
+      const trail = st.leader === 'a' ? st.b : st.a
+      return { st, lead, trail, gap: lead.votes - trail.votes }
+    })
+}
+
+// A round's last day: null until its close is within 24 hours. One fact
+// rides along: the closest matchup, or the pet nearest the bracket line.
+//   cards: matchupCards() for a bracket round; bubble: bubbleRows() for the
+//   Open Round.
+export function closingFacts({ round, label, now = Date.now(), cards = null, bubble = null }) {
+  const left = Date.parse(round?.closes_at) - now
+  if (!(left > 0) || left > 86400000) return null
+  const today = daysUntil(round.closes_at, now) === 0
+  let fact = null
+  if (cards) {
+    const live = cards.filter((st) => !st.winner && st.a.entry && st.b.entry && st.a.votes + st.b.votes > 0)
+    const st = live.sort((x, y) => Math.abs(x.a.votes - x.b.votes) - Math.abs(y.a.votes - y.b.votes))[0]
+    if (st) {
+      const gap = Math.abs(st.a.votes - st.b.votes)
+      const pair = `${st.a.entry.pet_name} and ${st.b.entry.pet_name}`
+      fact = gap === 0 ? `${pair} are tied at ${fmtN(st.a.votes)}` : `Closest race: ${pair}, ${plural(gap, 'vote')} apart`
+    }
+  } else if (bubble) {
+    const out = bubble.rows.find((r) => !r.inside)
+    if (out) fact = `${out.entry.pet_name} is ${out.note}`
+  }
+  return {
+    today,
+    headline: today ? 'Last day to vote' : 'Voting closes tomorrow',
+    line: glue(`The ${label} closes ${apDateTime(round.closes_at)}`),
+    fact,
+    closesAt: round.closes_at,
+    label,
+  }
+}
+
+// "Meet the pet": today's pet and the next few, so staff can choose. The
+// field in entry order, turned one place a day, so every pet gets a day and
+// nobody picks favorites. `among` (ids) narrows it to the pets still in.
+export function spotlightPets(entries = [], { now = Date.now(), n = 3, among = null } = {}) {
+  const field = entries.filter((e) => !among || among.has(e.id)).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || String(a.id).localeCompare(String(b.id)))
+  if (!field.length) return []
+  const day = Math.round(Date.parse(dayKey(now)) / 86400000)
+  const start = ((day % field.length) + field.length) % field.length
+  return Array.from({ length: Math.min(n, field.length) }, (_, i) => field[(start + i) % field.length])
+}
+
+// The reader's own "Get to know" answers (0026), as short lines. Public
+// with the pet, about the pet; never the owner.
+export function profileLines(entry) {
+  const t = (v) => String(v ?? '').trim()
+  return [
+    t(entry.profile_nickname) ? `Also answers to ${t(entry.profile_nickname)}` : null,
+    t(entry.profile_favorite) ? `Favorite thing: ${t(entry.profile_favorite)}` : null,
+    t(entry.profile_trick) ? `Best trick or quirk: ${t(entry.profile_trick)}` : null,
+  ].filter(Boolean)
+}
+
+// The whole bracket as columns of slots, first round to the final (and the
+// champion once there is one). A slot: { entry, seed, state } with state
+// in | won | out | empty; a removed pet is an "out" slot with no entry.
+export function bracketTree({ bracketSize = 16, rounds = [], matchups = [], byId }) {
+  const skeleton = bracketSkeleton(bracketSize, rounds, matchups)
+  if (!skeleton.length || !skeleton[0].slots.some(Boolean)) return null
+  const cols = skeleton.map((r) => ({
+    label: roundShortLabel(r.seq, bracketSize),
+    slots: r.slots.flatMap((m) =>
+      ['entry_a_id', 'entry_b_id'].map((k) => {
+        const id = m?.[k]
+        if (!id) return { entry: null, seed: null, state: 'empty' }
+        const entry = byId.get(id) || null
+        const state = !entry ? 'out' : m.winner_entry_id ? (m.winner_entry_id === id ? 'won' : 'out') : 'in'
+        return { entry, seed: entry?.seed ?? null, state }
+      }),
+    ),
+  }))
+  const final = skeleton[skeleton.length - 1].slots[0]
+  const champ = final?.winner_entry_id ? byId.get(final.winner_entry_id) : null
+  if (champ) cols.push({ label: 'Champion', slots: [{ entry: champ, seed: champ.seed ?? null, state: 'won' }] })
+  const live = [...skeleton].reverse().find((r) => r.round?.status === 'open') || null
+  const left = cols.flatMap((c) => c.slots).filter((s) => s.state === 'in').length
+  return {
+    cols,
+    done: Boolean(champ),
+    round: live?.round || null,
+    label: live?.label || null,
+    sub: champ ? `${champ.pet_name} is the champion` : live ? glue(`${live.label} · voting closes ${apDateTime(live.round.closes_at)}`) : left ? `${plural(left, 'pet')} still in` : null,
+  }
+}
+
+// The Open Round's biggest climbers over the last day (lib/rank.js
+// climbers): the standings rows of the pets that rose most, best first.
+// `recent` is Map<entry_id, votes in the last 24 hours>.
+export function climberRows(entries, totals, recent, ranked, { n = 5, min = 2 } = {}) {
+  const ups = climbers(entries, totals, recent, { min })
+  const rows = ranked
+    .filter((r) => ups.has(r.entry.id))
+    .map((r) => ({ ...r, up: ups.get(r.entry.id), note: `Up ${plural(ups.get(r.entry.id), 'place')} since yesterday` }))
+    .sort((a, b) => b.up - a.up || a.rank - b.rank)
+    .slice(0, n)
+  return rows.length >= 2 ? rows : null
+}
+
+// Where the field is from: pets per town, most first. Null for a field too
+// small, or from one place, to be worth a post.
+export function townRows(entries = [], { n = 8 } = {}) {
+  const by = new Map()
+  for (const e of entries) {
+    const name = String(e.town || '').trim()
+    if (!name) continue
+    const key = name.toLowerCase()
+    by.set(key, { town: by.get(key)?.town || name, count: (by.get(key)?.count || 0) + 1 })
+  }
+  const all = [...by.values()].sort((a, b) => b.count - a.count || a.town.localeCompare(b.town))
+  if (entries.length < 5 || all.length < 2) return null
+  return { pets: entries.length, towns: all.length, rows: all.slice(0, n), more: Math.max(0, all.length - n), max: all[0].count }
+}
+
+const MULT = { 2: 'double', 3: 'triple' }
+
+// A Double Vote Hour (bonus window) or a sponsor's Match Hour, on now or
+// starting within a day and a half: the next of each. Sponsors buy these,
+// so the card carries the sponsor's name. A match is the sponsor's money
+// for the shelters, never votes.
+export function sponsorHours({ windows = [], matches = [], now = Date.now() }) {
+  const next = (list) =>
+    list
+      .filter((x) => Date.parse(x.ends_at) > now && Date.parse(x.starts_at) - now < 36 * 3600000)
+      .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0]
+  const out = []
+  const w = next(windows)
+  if (w) {
+    out.push({
+      kind: 'bonus',
+      id: w.id,
+      live: Date.parse(w.starts_at) <= now,
+      title: windowTitle(w),
+      ...sprintParts(w),
+      endsAt: w.ends_at,
+      line: `Every vote pack counts ${MULT[w.multiplier] || `${w.multiplier} times over`}`,
+      sponsor: w.sponsor_name || null,
+    })
+  }
+  const m = next(matches)
+  if (m) {
+    const cap = m.cap_cents ? `, up to ${fmtMoney(m.cap_cents, { whole: true })}` : ''
+    out.push({
+      kind: 'match',
+      id: m.id,
+      live: Date.parse(m.starts_at) <= now,
+      title: 'Match Hour',
+      ...sprintParts(m),
+      endsAt: m.ends_at,
+      line: `${m.sponsor_name || 'A sponsor'} matches every vote pack for the shelters${cap}`,
+      sponsor: m.sponsor_name || null,
+    })
+  }
+  return out.map((h) => ({ ...h, until: glue(`Until ${apTime(h.endsAt)}`) }))
+}
+
+// The contest in four figures: pets, towns, votes, dollars for the shelters
+// (sales' share plus sponsor matches, as the counter shows it). Null until
+// there is a vote to count.
+export function contestNumbers({ entries = [], stats = null, final = false }) {
+  const votes = Number(stats?.votes || 0) + Number(stats?.free_votes || 0)
+  if (!votes) return null
+  const towns = new Set(entries.map((e) => String(e.town || '').trim().toLowerCase()).filter(Boolean)).size
+  const cents = Number(stats?.shelter_cents || 0) + Number(stats?.match_cents || 0)
+  const pets = Number(stats?.entries) || entries.length
+  return {
+    final,
+    cents,
+    figures: [
+      { big: fmtN(pets), label: pets === 1 ? 'pet entered' : 'pets entered' },
+      towns > 1 ? { big: fmtN(towns), label: 'towns' } : null,
+      { big: fmtN(votes), label: votes === 1 ? 'vote cast' : 'votes cast' },
+      cents > 0 ? { big: fmtMoney(cents, { whole: true }), label: 'for the shelters', money: true } : null,
+    ].filter(Boolean),
+  }
+}
+
 const fmtN = (n) => new Intl.NumberFormat('en-US').format(n || 0)
 const fmtPair = (a, b) => `${fmtN(a)}–${fmtN(b)}`
 
@@ -287,6 +479,96 @@ export function sampleScenario(entries, { bracketSize = 16, now = Date.now() } =
     openResults: roundResults({ rounds: [{ ...r1, status: 'resolved' }], matchups: [], entries: seeded, totals: totals1, bracketSize: size }),
     champion: { entry: champ, seed: 1, votes: 1204, opponent: runnerUp, opponentSeed: runnerUp.seed, opponentVotes: 1150 },
     shelterCents: 425000,
+  }
+}
+
+// The sample bracket a round in: the first round decided by its made-up
+// totals, the next one open.
+function sampleTree(sc, open) {
+  const r2 = { ...sc.bracketRound, status: 'resolved' }
+  const r3 = { ...open, id: 'sample-r3', seq: 3, status: 'open' }
+  const first = sc.matchups.map((m) => {
+    const st = matchupStanding(m, sc.bracketTotals, sc.byId)
+    return { ...m, winner_entry_id: st.leader === 'a' ? m.entry_a_id : m.entry_b_id }
+  })
+  const next = []
+  for (let i = 0; i < first.length; i += 2) {
+    if (first[i + 1]) next.push({ id: `sample-n${i / 2}`, round_id: r3.id, slot: i / 2, entry_a_id: first[i].winner_entry_id, entry_b_id: first[i + 1].winner_entry_id, winner_entry_id: null })
+  }
+  return bracketTree({ bracketSize: sc.bracketSize, rounds: [r2, r3], matchups: [...first, ...next], byId: sc.byId })
+}
+
+// Every card type at once, on made-up numbers: the Social desk's "sample
+// numbers" preview, and the newsroom kit's wall of cards
+// (scripts/social-kit.mjs). `d`: { entries, shelters, at }.
+export function sampleScene(contest, d, { fromCents = null } = {}) {
+  const sc = sampleScenario(d.entries, { bracketSize: contest.bracket_size || 16, now: d.at })
+  if (!sc) return null
+  const day = 86400e3
+  const cards = matchupCards(sc.matchups, sc.bracketRound, sc.bracketTotals, sc.byId)
+  // One matchup with the worse seed in front, for the upset card.
+  const fav = cards[0]
+  const worse = fav.a.seed > fav.b.seed ? 'a' : 'b'
+  const better = worse === 'a' ? 'b' : 'a'
+  const upsetSt = { ...fav, [worse]: { ...fav[worse], votes: 226 }, [better]: { ...fav[better], votes: 212 }, leader: worse, tied: false, winner: null }
+  // A sponsored hour tomorrow evening on the newsroom's clock.
+  const eve = Math.ceil(d.at / day) * day + 24 * 3600e3
+  const hour = { starts_at: new Date(eve).toISOString(), ends_at: new Date(eve + 3600e3).toISOString() }
+  // The round's last day: it closes this evening (8 p.m. Central), never more
+  // than 23 hours out, so the deadline card always has something to say.
+  let close = Math.ceil(d.at / day) * day + 2 * 3600e3
+  if (close - d.at > 23 * 3600e3) close -= day
+  const lastDay = { ...sc.bracketRound, closes_at: new Date(close).toISOString() }
+  return {
+    contest,
+    bracketSize: sc.bracketSize,
+    phase: 'voting',
+    now: d.at,
+    shelters: d.shelters,
+    stats: { shelter_cents: sc.shelterCents },
+    // Every launch card at once, on made-up dates.
+    launch: {
+      stage: 'all',
+      opensAt: new Date(d.at + 6 * day).toISOString(),
+      closesAt: new Date(d.at + 30 * 3600e3).toISOString(),
+      votingAt: new Date(d.at + 7 * day).toISOString(),
+      entries: d.entries,
+      fromCents,
+      shelters: d.shelters,
+    },
+    openRound: sc.openRound,
+    ranked: sc.ranked,
+    bubble: bubbleRows(sc.ranked, sc.bracketSize),
+    bracket: { round: lastDay, label: roundLabel(2, sc.bracketSize), cards },
+    upsets: upsetCards([upsetSt]),
+    closing: { facts: closingFacts({ round: lastDay, label: roundLabel(2, sc.bracketSize), now: d.at, cards }), round: lastDay },
+    hours: sponsorHours({
+      windows: [{ id: 'sample-w', ...hour, multiplier: 2, label: 'Double Vote Hour', sponsor_name: 'Example Pet Supply' }],
+      matches: [{ id: 'sample-m', ...hour, ratio: 1, cap_cents: 50000, sponsor_name: 'Example Credit Union' }],
+      now: d.at,
+    }),
+    numbers: contestNumbers({ entries: d.entries, stats: { entries: d.entries.length, votes: 12480, shelter_cents: sc.shelterCents }, final: false }),
+    spotlight: spotlightPets(d.entries, { now: d.at, n: 1 }),
+    tree: sampleTree(sc, lastDay),
+    // Five pets from the middle of the field, each with a strong day.
+    climbers: climberRows(d.entries, sc.openTotals, new Map(sc.ranked.slice(6, 14).map((r, i) => [r.entry.id, Math.round(r.votes * (0.2 + 0.07 * (i % 5)))])), sc.ranked),
+    towns: townRows(d.entries),
+    freeVote: { closesAt: lastDay.closes_at },
+    stories: { round: lastDay, label: roundLabel(2, sc.bracketSize), cards: cards.slice(0, 1) },
+    results: sc.results,
+    champion: sc.champion,
+    // Last Chance and the finale. (No sprints: no prizes.)
+    lastChance: {
+      rows: sc.ranked.slice(sc.bracketSize - 1, sc.bracketSize + 4).map((r, i) => ({ ...r, rank: i + 1 })),
+      closesAt: new Date(d.at + 20 * 3600e3).toISOString(),
+    },
+    finale: {
+      at: new Date(d.at + 2 * day).toISOString(),
+      finalists: [
+        { entry: sc.champion.entry, seed: sc.champion.seed },
+        { entry: sc.champion.opponent, seed: sc.champion.opponentSeed },
+      ],
+    },
   }
 }
 

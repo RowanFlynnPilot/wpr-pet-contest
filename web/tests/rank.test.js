@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cutline, matchupStanding, rankOpenRound, votesToPass } from '../src/lib/rank.js'
+import { cutline, matchupStanding, rankOpenRound, unvoted, votesToPass } from '../src/lib/rank.js'
 import { entryStates } from '../src/lib/bracketState.js'
 
 const e = (id, minute, extra = {}) => ({ id, pet_name: id, created_at: new Date(Date.UTC(2026, 8, 20, 12, minute)).toISOString(), ...extra })
@@ -102,5 +102,18 @@ describe('entryStates', () => {
     expect(s.get('a').status).toBe('alive')
     expect(s.get('b').status).toBe('alive')
     expect(s.get('c').status).toBe('unseeded')
+  })
+})
+
+describe('unvoted', () => {
+  const pets = [{ id: 'a' }, { id: 'b' }]
+  it('is true only when the counts are loaded and every pet is at zero', () => {
+    expect(unvoted(pets, new Map(), true)).toBe(true)
+    expect(unvoted(pets, new Map([['a', { votes: 0 }]]), true)).toBe(true)
+    expect(unvoted(pets, new Map([['b', { votes: 1 }]]), true)).toBe(false)
+  })
+  it('is false while the counts are loading, and with no pets', () => {
+    expect(unvoted(pets, new Map(), false)).toBe(false)
+    expect(unvoted([], new Map(), true)).toBe(false)
   })
 })

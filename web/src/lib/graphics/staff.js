@@ -4,12 +4,12 @@
 // in, so all three share one drawing function.
 import { safeSize } from '../qualify.js'
 import { NEWSROOM } from '../../config.js'
-import { apCount, apDate, apDateTime, apTime, fmtMoney } from '../format.js'
+import { apCount, apDate, apDateTime, apTime, fmtMoney, plural } from '../format.js'
 import { sprintParts, sprintTitle, sprintWhen } from '../sprints.js'
 import { C, F, doubleRule, drawBlock, drawFlag, drawPhoto, fillRect, fitBlock, loadPhoto, pawTexture, render, roundRect, runs, sampleBands, textBlock, trackedMeasurer } from './draw.js'
 import { drawQr } from './qr.js'
 import { fileName, fmtCount, timeLeft } from './layout.js'
-import { countdownWords, glue, leaderboardRows, matchupLine, shelterLine, winnerLines } from './content.js'
+import { countdownWords, glue, leaderboardRows, matchupLine, profileLines, shelterLine, winnerLines } from './content.js'
 
 export const STAFF_SIZES = [
   { id: 'square', label: 'Square', width: 1080, height: 1080 },
@@ -20,6 +20,8 @@ export const STAFF_SIZES = [
 // The poster has its own size, whatever the desk's size chips say: 8.5 x 11
 // in at 150 dpi, as the owners' flyer.
 const LETTER = { id: 'letter', label: 'Letter', width: 1275, height: 1650 }
+// Stories backdrops are story-size whatever the chips say: a sticker goes on them.
+const STORY = { id: 'story', label: 'Story', width: 1080, height: 1920 }
 
 const M = 60
 const RESET = 'Vote totals reset every round'
@@ -183,6 +185,30 @@ function leaderboard({ ranked, round, final }, o) {
   }
 }
 
+// The Open Round's first minutes, before anyone has voted: no leaderboard to
+// draw, so the post is that voting is open and every pet starts level.
+function votingOpen({ round, count }, o) {
+  return {
+    key: `voting-open-${round.id}`,
+    meta: { kind: 'votingOpen', round, count, o },
+    label: 'Voting is open',
+    file: 'voting-is-open',
+    draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'dark')
+      const top = header(ctx, W, brand, { tone: 'dark', kicker: `${o.contestName} · Open Round` })
+      const bottom = footer(ctx, W, H, o, { tone: 'dark', urlLead: 'Vote at', extra: `Top ${o.safeSize} make the bracket` })
+      const CW = W - M * 2
+      const tall = H > 1500
+      centerStack(ctx, [
+        { fit: fitBlock(ctx, 'Voting is open', { maxWidth: CW, font: F.display(700), maxSize: tall ? 150 : 124, floor: 80, minSize: 56, maxLines: 2, leading: 1 }), color: '#ffffff', gap: 24 },
+        { fit: fitBlock(ctx, `${apCount(count, 'pet')}, all starting at zero`, { maxWidth: CW, font: F.italic(500), maxSize: tall ? 60 : 52, floor: 36, minSize: 26, maxLines: 2, leading: 1.12 }), color: C.sun, gap: 40 },
+        { rule: true, W, h: 8, gap: 40 },
+        { fit: fitBlock(ctx, glue(`Until ${apDateTime(round.closes_at)}`), { maxWidth: CW, font: F.sans(700), maxSize: tall ? 44 : 38, floor: 28, minSize: 22, maxLines: 2, leading: 1.2 }), color: C.onDeep },
+      ], top + 20, bottom - 20)
+    },
+  }
+}
+
 function bubble({ rows, cut, round }, o) {
   return {
     key: `bubble-${round.id}`,
@@ -299,11 +325,20 @@ function matchup(st, round, label, o) {
 }
 
 // A big photo with copy under it: the winner and champion cards.
-async function heroCard(ctx, W, H, brand, o, { kicker, entry, seed, title, line1, line2, line3, urlLead, extra }) {
+// `inset` ({ entry, seed }) is a second, smaller face in the photo's corner:
+// the favorite on an upset card.
+function insetPhoto(ctx, img, seed, x, y, s) {
+  fillRect(ctx, x - 6, y - 6, s + 12, s + 12, '#ffffff', 24)
+  drawPhoto(ctx, img, x, y, s, s, { radius: 18 })
+  seedPill(ctx, seed, x + 10, y + 10, 18)
+}
+
+async function heroCard(ctx, W, H, brand, o, { kicker, entry, seed, title, line1, line2, line3, urlLead, extra, inset = null }) {
   ground(ctx, W, H, 'dark')
   const top = header(ctx, W, brand, { tone: 'dark', kicker })
   const bottom = footer(ctx, W, H, o, { tone: 'dark', urlLead, extra })
   const photo = loadPhoto(entry, 1400)
+  const second = inset ? loadPhoto(inset.entry, 600) : null
   const CW = W - M * 2
   const name = fitBlock(ctx, title, { maxWidth: CW, font: F.display(600), maxSize: 112, floor: 80, wrapSize: 90, minSize: 48, maxLines: 2, leading: 1.0 })
   const l1 = line1 ? fitBlock(ctx, line1, { maxWidth: CW, font: F.italic(500), maxSize: 52, floor: 40, minSize: 28, maxLines: 2, leading: 1.15 }) : null
@@ -319,6 +354,10 @@ async function heroCard(ctx, W, H, brand, o, { kicker, entry, seed, title, line1
     const tall = bottom - py - 24
     drawPhoto(ctx, await photo, M, py, pw, tall, { radius: 24 })
     seedPill(ctx, seed, M + 20, py + 20, 24)
+    if (inset) {
+      const s = Math.round(pw * 0.42)
+      insetPhoto(ctx, await second, inset.seed, M + pw - s - 16, py + tall - s - 16, s)
+    }
     const tx = M + pw + 40
     const tw = CW - pw - 40
     const n2 = fitBlock(ctx, title, { maxWidth: tw, font: F.display(600), maxSize: 96, floor: 64, wrapSize: 72, minSize: 40, maxLines: 3, leading: 1.0 })
@@ -335,6 +374,10 @@ async function heroCard(ctx, W, H, brand, o, { kicker, entry, seed, title, line1
   }
   drawPhoto(ctx, await photo, M, py, CW, ph, { radius: 24 })
   seedPill(ctx, seed, M + 20, py + 20, 24)
+  if (inset) {
+    const s = Math.round(Math.min(CW, ph) * 0.36)
+    insetPhoto(ctx, await second, inset.seed, M + CW - s - 20, py + ph - s - 20, s)
+  }
   let y = drawBlock(ctx, name, { x: M, y: py + ph + 30, color: '#ffffff', align: 'center' })
   if (l1) y = drawBlock(ctx, l1, { x: M, y: y + 8, color: C.sun, align: 'center' })
   if (l2) y = drawBlock(ctx, l2, { x: M, y: y + 14, color: C.onDeep, align: 'center' })
@@ -598,6 +641,369 @@ function finaleCard({ at, finalists }, o) {
         drawBlock(ctx, names[i], { x, y: py + ph + 20, color: '#ffffff', align: 'center' })
       })
       textBlock(ctx, 'vs.', { x: M + cw, y: py + ph / 2 - 24, maxWidth: g, font: F.display(600), color: C.sun, align: 'center', maxSize: 44, maxLines: 1 })
+    },
+  }
+}
+
+// ---------------------------------------------------------------- moments
+
+// The worse seed is leading an open matchup: the underdog large, the
+// favorite in the corner. `u` is one of upsetCards().
+function upset(u, round, label, o) {
+  const name = (s) => s.entry.pet_name
+  return {
+    key: `upset-${u.st.matchup.id}`,
+    meta: { kind: 'upset', u, round, label, o },
+    label: `Upset alert: ${name(u.lead)} leads ${name(u.trail)}`,
+    file: `upset-${name(u.lead)}-over-${name(u.trail)}`,
+    draw: (ctx, W, H, { brand }) =>
+      heroCard(ctx, W, H, brand, o, {
+        kicker: `Upset alert · ${label}`,
+        entry: u.lead.entry,
+        seed: u.lead.seed,
+        inset: { entry: u.trail.entry, seed: u.trail.seed },
+        title: name(u.lead),
+        line1: `leads No. ${u.trail.seed} ${name(u.trail)} by ${plural(u.gap, 'vote')}`,
+        line2: glue(`Voting closes ${apDateTime(round.closes_at)}`),
+        line3: 'Both started this round at zero',
+      }),
+  }
+}
+
+// A round's last day (closingFacts): the deadline, and the one race worth
+// watching.
+function closing(c, round, o) {
+  return {
+    key: `closing-${round.id}-${c.today ? 'day' : 'eve'}`,
+    meta: { kind: 'closing', c, round, o },
+    label: `${c.headline} (${c.label})`,
+    file: c.today ? 'last-day-to-vote' : 'voting-closes-tomorrow',
+    draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'dark')
+      const top = header(ctx, W, brand, { tone: 'dark', kicker: `${o.contestName} · ${c.label}` })
+      const bottom = footer(ctx, W, H, o, { tone: 'dark' })
+      const CW = W - M * 2
+      const tall = H > 1500
+      centerStack(ctx, [
+        { fit: fitBlock(ctx, c.headline, { maxWidth: CW, font: F.display(700), maxSize: tall ? 150 : 124, floor: 80, minSize: 56, maxLines: 2, leading: 1 }), color: '#ffffff', gap: 34 },
+        { rule: true, W, h: 8, gap: 34 },
+        { fit: fitBlock(ctx, c.line, { maxWidth: CW, font: F.italic(500), maxSize: tall ? 60 : 52, floor: 36, minSize: 26, maxLines: 2, leading: 1.12 }), color: C.sun, gap: c.fact ? 36 : 0 },
+        ...(c.fact ? [{ fit: fitBlock(ctx, glue(c.fact), { maxWidth: CW - 40, x: M + 20, font: F.sans(700), maxSize: tall ? 40 : 34, floor: 26, minSize: 20, maxLines: 3, leading: 1.25 }), color: C.onDeep, x: M + 20 }] : []),
+      ], top + 20, bottom - 20)
+    },
+  }
+}
+
+// A Double Vote Hour or a sponsor's Match Hour (sponsorHours): the hours
+// large, what they do, and the sponsor's name.
+function hourCard(h, o) {
+  const match = h.kind === 'match'
+  return {
+    key: `hour-${h.kind}-${h.id}-${h.live ? 'live' : 'soon'}`,
+    meta: { kind: 'hour', h, o },
+    label: `${h.title}: ${h.live ? 'on now' : 'announcement'}`,
+    file: `${match ? 'match-hour' : 'double-vote-hour'}-${h.live ? 'live' : 'announce'}`,
+    draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'dark')
+      const top = header(ctx, W, brand, { tone: 'dark', kicker: h.live ? `${h.title} · on now` : h.title, title: h.line, titleSize: 62 })
+      const bottom = footer(ctx, W, H, o, { tone: 'dark', extra: match ? 'A match adds to the shelters’ share, never to a vote count' : RESET, shelter: !match })
+      const CW = W - M * 2
+      const by = match ? 'Every pack bought then sends more to the shelters' : h.sponsor ? `Presented by ${h.sponsor}` : null
+      centerStack(ctx, [
+        { fit: fitBlock(ctx, h.live ? 'On now' : glue(h.day), { maxWidth: CW, font: F.sans(700), maxSize: 38, floor: 30, minSize: 22, maxLines: 2, leading: 1.2 }), color: C.onDeep, gap: 14 },
+        { fit: fitBlock(ctx, glue(h.live ? h.until : h.time), { maxWidth: CW, font: F.display(600), maxSize: 120, floor: 72, minSize: 44, maxLines: 2, leading: 1.02 }), color: '#ffffff', gap: 34 },
+        { rule: true, W, h: 8, gap: by ? 34 : 0 },
+        ...(by ? [{ fit: fitBlock(ctx, by, { maxWidth: CW, font: F.italic(500), maxSize: 46, floor: 34, minSize: 26, maxLines: 2, leading: 1.15 }), color: C.sun }] : []),
+      ], top + 20, bottom - 20)
+    },
+  }
+}
+
+// The contest in four figures (contestNumbers), one to a tile.
+function numbers(n, o) {
+  return {
+    key: `numbers-${n.final ? 'final' : 'so-far'}`,
+    meta: { kind: 'numbers', n, o },
+    label: n.final ? 'By the numbers' : 'By the numbers, so far',
+    file: 'by-the-numbers',
+    draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'dark')
+      const top = header(ctx, W, brand, { tone: 'dark', kicker: `${o.contestName} · ${o.year}`, title: n.final ? 'By the numbers' : 'So far, by the numbers', titleSize: 66 })
+      const bottom = footer(ctx, W, H, o, { tone: 'dark', urlLead: n.final ? 'Results at' : o.voting ? 'Vote at' : 'Follow along at', extra: 'Thank you for voting' })
+      const figs = n.figures
+      const CW = W - M * 2
+      const cols = H > 1500 || figs.length < 2 ? 1 : 2
+      const rows = Math.ceil(figs.length / cols)
+      const g = 20
+      const areaH = bottom - top - 30 - 30
+      const cellH = Math.min(H > 1500 ? 330 : 250, (areaH - g * (rows - 1)) / rows)
+      const y0 = top + 30 + (areaH - (cellH * rows + g * (rows - 1))) / 2
+      figs.forEach((f, i) => {
+        // An odd one out takes the whole last row.
+        const alone = cols === 2 && i === figs.length - 1 && figs.length % 2 === 1
+        const w = alone || cols === 1 ? CW : (CW - g) / 2
+        const x = M + (alone || cols === 1 ? 0 : (i % 2) * (w + g))
+        const y = y0 + Math.floor(i / cols) * (cellH + g)
+        fillRect(ctx, x, y, w, cellH, '#173834', 22)
+        const big = fitBlock(ctx, f.big, { maxWidth: w - 48, font: F.mono(700), tight: true, maxSize: Math.round(cellH * 0.44), minSize: 40, maxLines: 1, leading: 1 })
+        const lab = fitBlock(ctx, f.label, { maxWidth: w - 48, font: F.sans(800), upper: true, track: 0.12, maxSize: 26, minSize: 16, maxLines: 2, leading: 1.2 })
+        const yy = y + (cellH - big.height - 14 - lab.height) / 2
+        drawBlock(ctx, big, { x: x + 24, y: yy, color: f.money ? C.sun : '#ffffff', align: 'center' })
+        drawBlock(ctx, lab, { x: x + 24, y: yy + big.height + 14, color: C.onDeep, align: 'center' })
+      })
+    },
+  }
+}
+
+// "Meet the pet": one pet a day, in the reader's own words (profileLines).
+function spotlight(entry, o) {
+  const lines = profileLines(entry)
+  const caption = String(entry.caption || '').trim()
+  return {
+    key: `spotlight-${entry.id}`,
+    meta: { kind: 'spotlight', entry, lines, o },
+    label: `Meet ${entry.pet_name}`,
+    file: `meet-${entry.pet_name}`,
+    draw: (ctx, W, H, { brand }) =>
+      heroCard(ctx, W, H, brand, o, {
+        kicker: entry.town ? `Meet the pets · ${entry.town}` : 'Meet the pets',
+        entry,
+        seed: entry.seed,
+        title: entry.pet_name,
+        line1: lines[0] || (caption ? `“${caption}”` : entry.town ? `of ${entry.town}` : null),
+        line2: lines.slice(1).join(' · ') || null,
+        urlLead: o.voting ? `Vote for ${entry.pet_name} at` : 'Meet every pet at',
+        extra: o.voting ? RESET : 'A reader contest',
+      }),
+  }
+}
+
+// The whole bracket in one picture (bracketTree): a column a round, lines
+// joining each matchup to where its winner goes.
+function bracketCard(tree, o) {
+  return {
+    key: `bracket-${tree.cols.length}-${tree.label || 'set'}`,
+    meta: { kind: 'bracket', tree, o },
+    label: 'The whole bracket',
+    file: 'bracket',
+    async draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'light')
+      const top = header(ctx, W, brand, { tone: 'light', kicker: o.contestName, title: 'The bracket', titleSize: 54, sub: tree.sub })
+      const bottom = footer(ctx, W, H, o, { tone: 'light', urlLead: tree.done ? 'Results at' : tree.round ? 'Vote at' : 'Follow along at', extra: tree.done ? 'Thank you for voting' : RESET })
+      const cols = tree.cols
+      const R = cols.length
+      const g = R > 4 ? 16 : 24
+      const CW = W - M * 2
+      const colW = (CW - g * (R - 1)) / R
+      const labelH = 36
+      const areaTop = top + 20 + labelH
+      const areaH = bottom - 24 - areaTop
+      const n0 = cols[0].slots.length
+      const rowH = Math.min(H > 1500 ? 96 : 70, areaH / n0)
+      const y0 = areaTop + (areaH - rowH * n0) / 2
+      const chipH = Math.round(Math.min(rowH - 4, 58))
+      const photos = await Promise.all(cols.map((c) => Promise.all(c.slots.map((s) => (s.entry ? loadPhoto(s.entry, 200) : null)))))
+      let pos = cols[0].slots.map((_, i) => y0 + rowH * (i + 0.5))
+      cols.forEach((c, r) => {
+        const x = M + r * (colW + g)
+        if (r > 0) {
+          const next = c.slots.map((_, k) => (pos[2 * k] + (pos[2 * k + 1] ?? pos[2 * k])) / 2)
+          // Each pair's bracket: out of the two chips, down the gutter, into the next.
+          ctx.strokeStyle = C.ruleStrong
+          ctx.lineWidth = 3
+          next.forEach((cy, k) => {
+            const x0 = x - g
+            const xm = x - g / 2
+            ctx.beginPath()
+            ctx.moveTo(x0, pos[2 * k])
+            ctx.lineTo(xm, pos[2 * k])
+            if (pos[2 * k + 1] != null) {
+              ctx.lineTo(xm, pos[2 * k + 1])
+              ctx.lineTo(x0, pos[2 * k + 1])
+            }
+            ctx.moveTo(xm, cy)
+            ctx.lineTo(x, cy)
+            ctx.stroke()
+          })
+          pos = next
+        }
+        textBlock(ctx, c.label, { x, y: y0 - labelH, maxWidth: colW, font: F.sans(800), color: C.tealInk, align: 'center', upper: true, track: 0.1, maxSize: 19, minSize: 12, maxLines: 1 })
+        c.slots.forEach((s, k) => {
+          const cy = pos[k]
+          const y = cy - chipH / 2
+          if (s.state === 'empty') {
+            ctx.save()
+            ctx.setLineDash([8, 7])
+            ctx.strokeStyle = C.ruleStrong
+            ctx.lineWidth = 2
+            roundRect(ctx, x + 1, y + 1, colW - 2, chipH - 2, 10)
+            ctx.stroke()
+            ctx.restore()
+            return
+          }
+          const champ = c.label === 'Champion'
+          ctx.globalAlpha = s.state === 'out' ? 0.45 : 1
+          fillRect(ctx, x, y, colW, chipH, champ ? C.tealDeep : s.state === 'won' ? C.sunTint : '#ffffff', 10)
+          const th = chipH - 8
+          if (s.entry) drawPhoto(ctx, photos[r][k], x + 4, y + 4, th, th, { radius: 7 })
+          let nx = x + 4 + th + 8
+          if (s.seed != null && colW > 170) {
+            const sw = textBlock(ctx, String(s.seed), { x: nx, y: cy - 9, maxWidth: 26, font: F.mono(700), color: champ ? C.sun : C.tealInk, maxSize: 17, maxLines: 1, leading: 1 })
+            nx += Math.max(22, (sw.lines[0] || '').length * 11) + 4
+          }
+          const name = fitBlock(ctx, s.entry?.pet_name || 'Removed', { maxWidth: x + colW - 8 - nx, font: F.sans(700), maxSize: Math.min(24, Math.round(chipH * 0.54)), floor: 17, minSize: 15, wrapSize: 17, maxLines: chipH >= 54 ? 3 : chipH >= 38 ? 2 : 1, leading: 1.05 })
+          drawBlock(ctx, name, { x: nx, y: cy - name.height / 2, color: champ ? '#ffffff' : C.ink })
+          ctx.globalAlpha = 1
+        })
+      })
+    },
+  }
+}
+
+// The Open Round's biggest climbers since yesterday (climberRows).
+function climbersCard(rows, round, o) {
+  return {
+    key: `climbers-${round.id}`,
+    meta: { kind: 'climbers', rows, round, o },
+    label: `Biggest climbers (${rows.length} pets)`,
+    file: 'biggest-climbers',
+    async draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'light')
+      const top = header(ctx, W, brand, { tone: 'light', kicker: 'Open Round · the last 24 hours', title: 'Biggest climbers', sub: `Top ${o.safeSize} make the bracket` })
+      const bottom = footer(ctx, W, H, o, { tone: 'light' })
+      await table(ctx, rows, {
+        x: M,
+        y: top + 26,
+        w: W - M * 2,
+        h: bottom - top - 26 - 30,
+        second: (r) => ({ text: r.note, weight: 700, color: C.tealInk }),
+        maxRow: H > 1500 ? 170 : H > 1200 ? 150 : 124,
+      })
+    },
+  }
+}
+
+// Where the field is from (townRows): a bar a town, the count at its end.
+function townsCard(t, o) {
+  return {
+    key: `towns-${t.pets}-${t.towns}`,
+    meta: { kind: 'towns', t, o },
+    label: `${t.pets} pets from ${t.towns} towns`,
+    file: 'towns',
+    draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'light')
+      const top = header(ctx, W, brand, { tone: 'light', kicker: 'The field', title: `${apCount(t.pets, 'pet')} from ${apCount(t.towns, 'town')}`, titleSize: 68 })
+      const bottom = footer(ctx, W, H, o, { tone: 'light', urlLead: o.voting ? 'Vote at' : 'Meet them at' })
+      const CW = W - M * 2
+      const more = t.more ? `and ${apCount(t.more, 'more town')}` : null
+      const areaH = bottom - top - 30 - 30 - (more ? 44 : 0)
+      const rowH = Math.min(H > 1500 ? 110 : 82, areaH / t.rows.length)
+      let y = top + 30 + (areaH - rowH * t.rows.length) / 2
+      const labelW = Math.round(CW * 0.36)
+      const barX = M + labelW + 18
+      const barMax = CW - labelW - 18 - 70
+      const barH = Math.round(Math.min(40, rowH * 0.5))
+      t.rows.forEach((r) => {
+        const mid = y + rowH / 2
+        const name = fitBlock(ctx, r.town, { maxWidth: labelW, font: F.sans(700), maxSize: Math.round(Math.min(34, rowH * 0.4)), floor: 20, minSize: 17, maxLines: 2, leading: 1.05 })
+        drawBlock(ctx, name, { x: M, y: mid - name.height / 2, color: C.ink, align: 'right' })
+        const w = Math.max(barH, Math.round((barMax * r.count) / t.max))
+        fillRect(ctx, barX, mid - barH / 2, w, barH, C.teal, 4)
+        textBlock(ctx, String(r.count), { x: barX + w + 12, y: mid - 15, maxWidth: 60, font: F.mono(700), color: C.ink, maxSize: 32, maxLines: 1, leading: 1 })
+        y += rowH
+      })
+      if (more) textBlock(ctx, more, { x: M, y: y + 12, maxWidth: CW, font: F.sans(600), color: C.muted, align: 'center', maxSize: 26, minSize: 18, maxLines: 1 })
+    },
+  }
+}
+
+// The free daily vote, while it is switched on and a round is open.
+function freeVoteCard({ closesAt }, o) {
+  return {
+    key: `free-vote-${closesAt}`,
+    meta: { kind: 'freeVote', closesAt, o },
+    label: 'The free daily vote',
+    file: 'free-daily-vote',
+    draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'dark')
+      const top = header(ctx, W, brand, { tone: 'dark', kicker: `${o.contestName} · no purchase needed` })
+      const bottom = footer(ctx, W, H, o, { tone: 'dark' })
+      const CW = W - M * 2
+      const tall = H > 1500
+      centerStack(ctx, [
+        { fit: fitBlock(ctx, 'One free vote a day', { maxWidth: CW, font: F.display(700), maxSize: tall ? 150 : 124, floor: 80, minSize: 56, maxLines: 2, leading: 1 }), color: '#ffffff', gap: 30 },
+        { rule: true, W, h: 8, gap: 30 },
+        { fit: fitBlock(ctx, 'Have you used today’s?', { maxWidth: CW, font: F.italic(500), maxSize: tall ? 64 : 56, floor: 38, minSize: 28, maxLines: 2, leading: 1.12 }), color: C.sun, gap: 34 },
+        { fit: fitBlock(ctx, glue(`Every reader gets one a day, confirmed by email, until voting closes ${apDateTime(closesAt)}`), { maxWidth: CW - 60, font: F.sans(700), maxSize: tall ? 38 : 32, floor: 24, minSize: 20, maxLines: 3, leading: 1.25 }), color: C.onDeep, x: M + 30 },
+      ], top + 20, bottom - 20)
+    },
+  }
+}
+
+// Stories backdrops: story-size pictures with room left for a sticker.
+function stickerZone(ctx, x, y, w, h, label, tone) {
+  ctx.save()
+  ctx.setLineDash([14, 12])
+  ctx.lineWidth = 3
+  ctx.strokeStyle = tone === 'dark' ? 'rgba(255,255,255,0.4)' : C.ruleStrong
+  roundRect(ctx, x, y, w, h, 28)
+  ctx.stroke()
+  ctx.restore()
+  textBlock(ctx, label, { x, y: y + h / 2 - 14, maxWidth: w, font: F.sans(600), color: tone === 'dark' ? 'rgba(255,255,255,0.55)' : C.muted, align: 'center', maxSize: 28, maxLines: 1 })
+}
+
+// A poll for one matchup. The sticker is for fun: the words say it is not a vote.
+function pollBackdrop(st, round, label, o) {
+  const name = (s) => s.entry?.pet_name || 'TBD'
+  return {
+    key: `story-poll-${st.matchup.id}`,
+    meta: { kind: 'story' },
+    size: STORY,
+    label: `Story poll: ${name(st.a)} or ${name(st.b)}?`,
+    file: `story-poll-${name(st.a)}-or-${name(st.b)}`,
+    async draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'dark')
+      const top = header(ctx, W, brand, { tone: 'dark', kicker: `${label} · matchup ${st.index} of ${st.count}`, title: `${name(st.a)} or ${name(st.b)}?`, titleSize: 84 })
+      const bottom = footer(ctx, W, H, o, { tone: 'dark', extra: glue(`Voting closes ${apDateTime(round.closes_at)}`), shelter: false })
+      const photos = await Promise.all([loadPhoto(st.a.entry, 900), loadPhoto(st.b.entry, 900)])
+      const g = 28
+      const colW = (W - M * 2 - g) / 2
+      const ph = Math.round(colW * 1.25)
+      const py = top + 40
+      ;[st.a, st.b].forEach((s, i) => {
+        const x = M + i * (colW + g)
+        drawPhoto(ctx, photos[i], x, py, colW, ph, { radius: 22 })
+        seedPill(ctx, s.seed, x + 16, py + 16)
+        textBlock(ctx, name(s), { x, y: py + ph + 18, maxWidth: colW, font: F.display(600), color: '#ffffff', align: 'center', maxSize: 50, floor: 34, minSize: 26, maxLines: 2, leading: 1.03 })
+      })
+      const zy = py + ph + 18 + 120
+      const note = fitBlock(ctx, 'Just for fun: this poll doesn’t count as a vote', { maxWidth: W - M * 2, font: F.italic(500), maxSize: 38, floor: 30, minSize: 24, maxLines: 2, leading: 1.2 })
+      const zh = Math.max(200, bottom - 40 - note.height - 30 - zy)
+      stickerZone(ctx, M + 60, zy, W - M * 2 - 120, zh, 'Poll sticker here', 'dark')
+      drawBlock(ctx, note, { x: M, y: zy + zh + 30, color: C.sun, align: 'center' })
+    },
+  }
+}
+
+// The tiebreak quiz: the right answer is "The better seed".
+function quizBackdrop(round, label, o) {
+  return {
+    key: `story-quiz-${round.id}`,
+    meta: { kind: 'story' },
+    size: STORY,
+    label: 'Story quiz: who wins a tie?',
+    file: 'story-quiz-tiebreak',
+    draw(ctx, W, H, { brand }) {
+      ground(ctx, W, H, 'light')
+      const top = header(ctx, W, brand, { tone: 'light', kicker: `${label} · pop quiz` })
+      const bottom = footer(ctx, W, H, o, { tone: 'light' })
+      const CW = W - M * 2
+      const q = fitBlock(ctx, glue(`It’s ${apTime(round.closes_at)} and the matchup is tied.`), { maxWidth: CW, font: F.display(600), maxSize: 96, floor: 64, minSize: 44, maxLines: 4, leading: 1.04 })
+      const ask = fitBlock(ctx, 'Who moves on?', { maxWidth: CW, font: F.italic(500), maxSize: 72, floor: 52, minSize: 36, maxLines: 1, leading: 1.1 })
+      let y = drawBlock(ctx, q, { x: M, y: top + 110, color: C.ink, align: 'center' })
+      y = drawBlock(ctx, ask, { x: M, y: y + 30, color: C.tealInk, align: 'center' })
+      const zy = y + 70
+      stickerZone(ctx, M + 60, zy, CW - 120, Math.max(240, bottom - 60 - zy), 'Quiz sticker here', 'light')
     },
   }
 }
@@ -894,7 +1300,11 @@ export function buildCards(s) {
   }
   const groups = []
   if (s.launch) groups.push({ key: 'launch', title: s.launch.stage === 'closed' ? 'The field' : 'The launch', cards: launchCards(s.launch, o) })
-  if (s.openRound && s.ranked?.length) {
+  if (s.closing) groups.push({ key: 'closing', title: 'Deadline day', cards: [closing(s.closing.facts, s.closing.round, o)] })
+  if (s.hours?.length) groups.push({ key: 'hours', title: 'Sponsored hours', cards: s.hours.map((h) => hourCard(h, o)) })
+  if (s.openRound && s.votingOpen) {
+    groups.push({ key: 'leaderboard', title: 'The Open Round', cards: [votingOpen(s.votingOpen, o)] })
+  } else if (s.openRound && s.ranked?.length) {
     const final = s.openRound.status !== 'open'
     const cards = [leaderboard({ ranked: s.ranked, round: s.openRound, final }, o)]
     if (!final && s.bubble) cards.push(bubble({ ...s.bubble, round: s.openRound }, o))
@@ -902,6 +1312,9 @@ export function buildCards(s) {
   }
   if (s.bracket?.cards.length) {
     groups.push({ key: 'matchups', title: `${s.bracket.label} matchups`, cards: s.bracket.cards.map((st) => matchup(st, s.bracket.round, s.bracket.label, o)) })
+  }
+  if (s.upsets?.length && s.bracket) {
+    groups.push({ key: 'upsets', title: 'Upset alert', cards: s.upsets.map((u) => upset(u, s.bracket.round, s.bracket.label, o)) })
   }
   if (s.results?.winners.length && !s.results.final) {
     groups.push({ key: 'results', title: `${s.results.label} results`, cards: [field(s.results, o), ...s.results.winners.map((w) => winner(w, s.results, o))] })
@@ -913,6 +1326,15 @@ export function buildCards(s) {
   if (o.shelterCents > 0) {
     const cents = s.milestone && s.milestoneCents ? s.milestoneCents : o.shelterCents
     groups.push({ key: 'raised', title: 'Raised for shelters', cards: [milestone({ cents, exact: o.shelterCents, shelters: s.shelters || [] }, o)] })
+  }
+  if (s.numbers) groups.push({ key: 'numbers', title: 'By the numbers', cards: [numbers(s.numbers, o)] })
+  if (s.spotlight?.length) groups.push({ key: 'spotlight', title: 'Meet the pet', cards: s.spotlight.map((e) => spotlight(e, o)) })
+  const fieldCards = [s.tree ? bracketCard(s.tree, o) : null, s.climbers && s.openRound ? climbersCard(s.climbers, s.openRound, o) : null, s.towns ? townsCard(s.towns, o) : null].filter(Boolean)
+  if (fieldCards.length) groups.push({ key: 'field-extras', title: 'The field', cards: fieldCards })
+  if (s.freeVote) groups.push({ key: 'free-vote', title: 'The free daily vote', cards: [freeVoteCard(s.freeVote, o)] })
+  if (s.stories?.cards.length) {
+    const { round, label, cards } = s.stories
+    groups.push({ key: 'stories', title: 'Stories backdrops', cards: [...cards.filter((st) => st.a.entry && st.b.entry && !st.winner).map((st) => pollBackdrop(st, round, label, o)), quizBackdrop(round, label, o)] })
   }
   return groups
 }

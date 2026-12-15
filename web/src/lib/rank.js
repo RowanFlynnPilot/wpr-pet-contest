@@ -12,6 +12,14 @@ export function rankOpenRound(entries, totals) {
     .map((row, i) => ({ ...row, rank: i + 1 }))
 }
 
+// Nobody has voted yet: the round's first minutes. With every count at zero
+// the "standings" are only the order the pets were entered in, so the pages
+// hold back ranks, the cut line and the projected bracket until a vote
+// lands. `known`: the totals have loaded. An unloaded count is not zero.
+export function unvoted(entries, totals, known = true) {
+  return Boolean(known) && entries.length > 0 && !entries.some((e) => (totals.get(e.id)?.votes || 0) > 0)
+}
+
 // Pets that rose `min` places or more over the last day: today's standings
 // against yesterday's (today's totals minus each pet's last-24-hour votes),
 // both ranked with the open round's tiebreak. Map<entry_id, places up>.

@@ -11,7 +11,7 @@
 // round, nothing names an owner, nothing invents urgency.
 import { poolPlaces, qualifyLine } from '../qualify.js'
 import { NEWSROOM } from '../../config.js'
-import { apCount, apDate, apDateTime, apTime, fmtInt, fmtMoney, period, plural } from '../format.js'
+import { apCount, apDate, apDateTime, apTime, capFirst, fmtInt, fmtMoney, period, plural } from '../format.js'
 import { sprintTitle, sprintWhen } from '../sprints.js'
 import { isUpset } from '../rank.js'
 
@@ -148,6 +148,104 @@ const WRITERS = {
       body: finalists ? `It's ${seeded(finalists[0])} against ${seeded(finalists[1])} in the Championship. Totals reset for the final, so it's anyone's.` : 'The Championship decides it, and every total starts at zero.',
       cta: 'The countdown and where to watch:',
       path: '',
+    }
+  },
+
+  upset({ u, round, label }) {
+    return {
+      hook: `Upset alert: ${seeded(u.lead)} leads ${seeded(u.trail)} by ${plural(u.gap, 'vote')}.`,
+      body: `Both started the ${label} at zero. The pet with more votes when it closes ${apDateTime(round.closes_at)} moves on, and a tie goes to the better seed.`,
+      cta: 'Pick a side:',
+      path: 'bracket',
+    }
+  },
+
+  closing({ c, round }) {
+    return {
+      hook: period(`${c.headline}: ${c.line.replace(/^T/, 't').replace(/\u00a0/g, ' ')}`),
+      body: `${c.fact ? `${period(c.fact.replace(/\u00a0/g, ' '))} ` : ''}Results come shortly after the close.`,
+      cta: 'Vote:',
+      path: round.seq === 1 ? 'gallery' : 'bracket',
+    }
+  },
+
+  hour({ h }) {
+    const when = h.live ? `is on now, ${h.until.replace(/^U/, 'u').replace(/\u00a0/g, ' ')}` : `is ${h.time} ${h.day}`
+    const tail = h.kind === 'match' ? 'The match goes to the shelters and adds no votes.' : h.sponsor ? `Presented by ${h.sponsor}.` : ''
+    return {
+      hook: period(`${h.title} ${when}`),
+      body: `${h.line}. ${tail}`.trim(),
+      cta: 'Vote:',
+      path: 'gallery',
+    }
+  },
+
+  numbers({ n, o }) {
+    const list = n.figures.map((f) => `${f.big} ${f.label}`)
+    return {
+      hook: `${o.contestName}${n.final ? '' : ', so far'}: ${joinNames(list)}.`,
+      body: `${shareLine(o, joinNames(o.shelterNames || []) || 'local animal shelters')} Thank you for voting.`,
+      cta: n.final ? 'See the results:' : 'Vote:',
+      path: n.final ? 'results' : 'gallery',
+    }
+  },
+
+  spotlight({ entry, lines, o }) {
+    const from = entry.town ? ` of ${entry.town}` : ''
+    return {
+      hook: `Meet ${entry.pet_name}${from}, one of the pets in ${o.contestName}.`,
+      body: lines.length ? `${lines.map((l) => period(l)).join(' ')}` : '',
+      cta: o.voting ? `Vote for ${entry.pet_name}:` : `See ${entry.pet_name}:`,
+      path: `pet/${entry.id}`,
+    }
+  },
+
+  bracket({ tree }) {
+    const left = tree.cols.flatMap((c) => c.slots).filter((s) => s.state === 'in').length
+    return {
+      hook: tree.done ? 'The whole bracket, start to finish.' : tree.label ? `The bracket, with the ${tree.label} underway: ${plural(left, 'pet')} still in.` : 'The bracket is set.',
+      body: tree.done ? 'Thank you for voting.' : 'Every matchup starts at zero, and the pet with more votes moves on. A tie goes to the better seed.',
+      cta: tree.done ? 'See the results:' : 'See the bracket:',
+      path: tree.done ? 'results' : 'bracket',
+    }
+  },
+
+  climbers({ rows, round, o }) {
+    const top = rows[0]
+    return {
+      hook: `${petName(top)} is up ${plural(top.up, 'place')} since yesterday, to No. ${top.rank} in the Open Round.`,
+      body: `${qualifyLine(o.bracketSize, o.lastChanceOn, { when: `when voting closes ${apDateTime(round.closes_at)}` })}.`,
+      cta: 'Vote for your favorite:',
+      path: 'gallery',
+    }
+  },
+
+  towns({ t, o }) {
+    const top = t.rows.slice(0, 3).map((r) => `${r.town} (${r.count})`)
+    return {
+      hook: `${capFirst(apCount(t.pets, 'pet'))} from ${apCount(t.towns, 'town')} are in ${o.contestName}.`,
+      body: `The most so far: ${joinNames(top)}.`,
+      cta: o.voting ? 'Vote for your town’s pets:' : 'Meet them:',
+      path: 'gallery',
+    }
+  },
+
+  freeVote({ closesAt }) {
+    return {
+      hook: 'Have you used today’s free vote?',
+      body: `${period(`Every reader gets one free vote a day, confirmed by email, until voting closes ${apDateTime(closesAt)}`)} No purchase needed.`,
+      cta: 'Vote:',
+      path: 'gallery',
+    }
+  },
+
+  // Before the first vote: no leader to name.
+  votingOpen({ count, round, o }) {
+    return {
+      hook: `Voting is open: ${apCount(count, 'pet')}, all starting at zero.`,
+      body: `${qualifyLine(o.bracketSize, o.lastChanceOn, { when: `when voting closes ${apDateTime(round.closes_at)}` })}. Totals reset every round, so the bracket is anyone's.`,
+      cta: 'Vote for your favorite:',
+      path: 'gallery',
     }
   },
 
