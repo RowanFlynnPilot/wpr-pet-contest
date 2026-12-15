@@ -64,6 +64,13 @@ describe('captionsFor', () => {
     })
   }
 
+  it('links a staff post to the newsroom page when there is one, whole', () => {
+    const c = captionsFor(cards.leaderboard, { publicUrl: 'https://example.github.io/app/', page: 'https://wausaupilotandreview.com/pet-contest/' })
+    expect(c.facebook).toMatch(/: https:\/\/wausaupilotandreview\.com\/pet-contest\/$/)
+    expect(c.short).not.toMatch(/github|#/)
+    expect(captionsFor(cards.leaderboard, { publicUrl: 'https://example.github.io/app/' }).facebook).toMatch(/app\/#\/gallery$/)
+  })
+
   it('calls an upset an upset, with seeds', () => {
     expect(captionsFor(cards.upset, { publicUrl: URL_ }).hook).toBe('Upset alert: No. 15 Biscuit leads No. 2 Luna.')
     expect(captionsFor(cards.winner, { publicUrl: URL_ }).hook).toBe('No. 16 Gus knocked out No. 1 Ziggy.')
