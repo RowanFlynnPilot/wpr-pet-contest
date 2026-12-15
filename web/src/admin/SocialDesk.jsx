@@ -160,7 +160,7 @@ const PLATFORMS = [
 // The post's words, from the same numbers as the image: a hook inside the
 // platform's fold, the facts, one action. Staff edit before posting.
 function CaptionBox({ card, sample }) {
-  const captions = useMemo(() => captionsFor(card, { publicUrl: PUBLIC_URL }), [card])
+  const captions = useMemo(() => captionsFor(card, { publicUrl: PUBLIC_URL, page: NEWSROOM.contestPage }), [card])
   const [platform, setPlatform] = useState('facebook')
   const [copied, setCopied] = useState(false)
   const box = useRef(null)
@@ -253,7 +253,7 @@ export default function SocialDesk() {
     const s = sample ? sampleScene(contest, data.data, { fromCents: fromCents(data.data.packs) }) : liveScene(contest, data.data)
     if (!s) return []
     const cents = s.stats?.shelter_cents || 0
-    return buildCards({ ...s, where, publicUrl: PUBLIC_URL, milestone: rounded, milestoneCents: milestoneCents(cents) })
+    return buildCards({ ...s, where, publicUrl: printedUrl(NEWSROOM), milestone: rounded, milestoneCents: milestoneCents(cents) })
   }, [data.data, contest, sample, rounded, where])
   const all = groups.flatMap((g) => g.cards)
 

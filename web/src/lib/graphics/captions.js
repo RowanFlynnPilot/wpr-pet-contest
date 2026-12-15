@@ -374,11 +374,14 @@ const WRITERS = {
 }
 
 // { facebook, instagram, short } for a card, or null if it has no caption.
-export function captionsFor(card, { publicUrl }) {
+// `page`: the newsroom's own contest page, when it has one. A staff post
+// then links there, whole, because that page frames the app and cannot open
+// one pet or the bracket; without it the link goes into the app itself.
+export function captionsFor(card, { publicUrl, page = null }) {
   const m = card?.meta
   const c = m && WRITERS[m.kind]?.(m)
   if (!c) return null
-  const url = `${String(publicUrl || '').replace(/#.*$/, '')}#/${c.path}`
+  const url = page ? String(page).replace(/#.*$/, '') : `${String(publicUrl || '').replace(/#.*$/, '')}#/${c.path}`
   const body = c.body || null
   const short = [c.hook, url].join(' ')
   return {
