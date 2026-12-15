@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { coverRect, displayUrl, ellipsize, fileName, fitText, timeLeft, wrapBalanced, wrapGreedy } from '../src/lib/graphics/layout.js'
 import {
+  bracketTree,
+  climberRows,
+  profileLines,
+  spotlightPets,
+  townRows,
   bubbleRows,
+  closingFacts,
+  contestNumbers,
+  sampleScene,
+  sponsorHours,
+  upsetCards,
   currentBracketRound,
   glue,
   lastDecidedRound,
@@ -362,5 +372,113 @@ describe('sampleScenario', () => {
   it('shrinks the bracket to the field', () => {
     expect(sampleScenario(entries.slice(0, 6), { bracketSize: 16, now: NOW }).bracketSize).toBe(4)
     expect(sampleScenario(entries.slice(0, 1))).toBeNull()
+  })
+})
+
+describe('the moments', () => {
+  const side = (id, seed, votes) => ({ id, entry: { id, pet_name: id, town: 'Wausau' }, seed, votes })
+  const st = (a, b, extra = {}) => ({ a, b, leader: a.votes >= b.votes ? 'a' : 'b', tied: a.votes === b.votes, winner: null, matchup: { id: `${a.id}-${b.id}` }, ...extra })
+
+  it('finds an upset only where the worse seed leads an undecided matchup', () => {
+    const cards = [st(side('Fav', 5, 212), side('Dog', 12, 226)), st(side('Top', 1, 300), side('Low', 16, 40)), st(side('A', 3, 90), side('B', 14, 120), { winner: 'B' })]
+    const ups = upsetCards(cards)
+    expect(ups).toHaveLength(1)
+    expect(ups[0]).toMatchObject({ gap: 14, lead: { id: 'Dog' }, trail: { id: 'Fav' } })
+  })
+
+  it('offers the deadline card only inside the last 24 hours, with the closest race', () => {
+    const cards = [st(side('Fav', 5, 212), side('Dog', 12, 226)), st(side('Top', 1, 300), side('Low', 16, 297))]
+    const round = { seq: 2, closes_at: new Date(NOW + 9 * H).toISOString() }
+    expect(closingFacts({ round: { ...round, closes_at: new Date(NOW + 30 * H).toISOString() }, label: 'Sweet 16', now: NOW, cards })).toBe(null)
+    expect(closingFacts({ round: { ...round, closes_at: new Date(NOW - H).toISOString() }, label: 'Sweet 16', now: NOW, cards })).toBe(null)
+    const c = closingFacts({ round, label: 'Sweet 16', now: NOW, cards })
+    expect(c.headline).toBe('Last day to vote')
+    expect(c.fact).toBe('Closest race: Top and Low, three votes apart')
+    expect(closingFacts({ round: { ...round, closes_at: new Date(NOW + 20 * H).toISOString() }, label: 'Sweet 16', now: NOW, cards }).headline).toBe('Voting closes tomorrow')
+  })
+
+  it('names the sponsor on its hour, and keeps a match about money, never votes', () => {
+    const win = { starts_at: new Date(NOW + 5 * H).toISOString(), ends_at: new Date(NOW + 6 * H).toISOString() }
+    const hours = sponsorHours({
+      windows: [{ id: 'w', ...win, multiplier: 2, label: null, sponsor_name: 'Example Pet Supply' }, { id: 'far', starts_at: new Date(NOW + 80 * H).toISOString(), ends_at: new Date(NOW + 81 * H).toISOString(), multiplier: 2 }],
+      matches: [{ id: 'm', ...win, ratio: 1, cap_cents: 50000, sponsor_name: 'Example Credit Union' }],
+      now: NOW,
+    })
+    expect(hours.map((h) => h.kind)).toEqual(['bonus', 'match'])
+    expect(hours[0]).toMatchObject({ live: false, line: 'Every vote pack counts double', sponsor: 'Example Pet Supply' })
+    expect(hours[1].line).toBe('Example Credit Union matches every vote pack for the shelters, up to $500')
+    expect(hours[1].line).not.toMatch(/donat/i)
+    expect(sponsorHours({ windows: [], matches: [], now: NOW })).toEqual([])
+  })
+
+  it('counts the contest in figures, and says nothing before the first vote', () => {
+    const entries = [{ town: 'Wausau' }, { town: 'wausau ' }, { town: 'Mosinee' }]
+    expect(contestNumbers({ entries, stats: { entries: 3, votes: 0 } })).toBe(null)
+    const n = contestNumbers({ entries, stats: { entries: 3, votes: 1200, free_votes: 34, shelter_cents: 40000, match_cents: 2500 } })
+    expect(n.figures.map((f) => `${f.big} ${f.label}`)).toEqual(['3 pets entered', '2 towns', '1,234 votes cast', '$425 for the shelters'])
+  })
+
+  it('previews every moment in the sample scene', () => {
+    const s = sampleScene({ bracket_size: 16 }, { entries, shelters: [], at: NOW })
+    expect(s.upsets).toHaveLength(1)
+    expect(s.closing.facts.headline).toBe('Last day to vote')
+    expect(s.hours).toHaveLength(2)
+    expect(s.numbers.figures.map((f) => f.label)).toContain('votes cast')
+  })
+})
+
+describe('the field cards', () => {
+  const day = 86400e3
+  it('turns the spotlight one pet a day, through the whole field, in entry order', () => {
+    const five = entries.slice(0, 5)
+    const days = [0, 1, 2, 3, 4].map((i) => spotlightPets(five, { now: NOW + i * day, n: 1 })[0].id)
+    expect(new Set(days).size).toBe(5)
+    const [a, b] = spotlightPets(five, { now: NOW, n: 2 })
+    expect(spotlightPets(five, { now: NOW + day, n: 1 })[0].id).toBe(b.id)
+    expect(spotlightPets(five, { now: NOW, among: new Set([a.id]) }).map((e) => e.id)).toEqual([a.id])
+    expect(spotlightPets([], { now: NOW })).toEqual([])
+  })
+
+  it('quotes only the answers a pet has', () => {
+    expect(profileLines({ profile_nickname: ' Beans ', profile_favorite: '', profile_trick: null })).toEqual(['Also answers to Beans'])
+    expect(profileLines({})).toEqual([])
+  })
+
+  it('lays the bracket out round by round, with winners, losers and empty slots', () => {
+    const e = (id, seed) => ({ id, pet_name: id, seed })
+    const byId = new Map(['a', 'b', 'c', 'd'].map((id, i) => [id, e(id, i + 1)]))
+    const rounds = [{ id: 'r2', seq: 2, status: 'resolved' }, { id: 'r3', seq: 3, status: 'open', closes_at: new Date(NOW + 9 * H).toISOString() }]
+    const matchups = [
+      { id: 'm0', round_id: 'r2', slot: 0, entry_a_id: 'a', entry_b_id: 'd', winner_entry_id: 'a' },
+      { id: 'm1', round_id: 'r2', slot: 1, entry_a_id: 'b', entry_b_id: 'gone', winner_entry_id: 'b' },
+      { id: 'm2', round_id: 'r3', slot: 0, entry_a_id: 'a', entry_b_id: 'b', winner_entry_id: null },
+    ]
+    const tree = bracketTree({ bracketSize: 4, rounds, matchups, byId })
+    expect(tree.cols.map((c) => c.slots.map((s) => s.state))).toEqual([['won', 'out', 'won', 'out'], ['in', 'in']])
+    expect(tree.cols[0].slots[3].entry).toBe(null)
+    expect(tree.done).toBe(false)
+    expect(tree.sub).toMatch(/voting closes/)
+    const won = bracketTree({ bracketSize: 4, rounds, matchups: [...matchups.slice(0, 2), { ...matchups[2], winner_entry_id: 'b' }], byId })
+    expect(won.cols[2]).toMatchObject({ label: 'Champion', slots: [{ entry: { id: 'b' } }] })
+    expect(bracketTree({ bracketSize: 4, rounds: [], matchups: [], byId })).toBe(null)
+  })
+
+  it('names the climbers from the last day of votes, most places first', () => {
+    const recent = new Map([[ranked[9].entry.id, 5000], [ranked[14].entry.id, 9000]])
+    const t = new Map(entries.map((x) => [x.id, { votes: (totals.get(x.id)?.votes || 0) + (recent.get(x.id) || 0) }]))
+    const rows = climberRows(entries, t, recent, rankOpenRound(entries, t))
+    expect(rows.map((r) => r.rank)).toEqual([1, 2])
+    expect(rows[0].up).toBe(14)
+    expect(rows[0].note).toBe('Up 14 places since yesterday')
+    expect(climberRows(entries, totals, new Map(), ranked)).toBe(null)
+  })
+
+  it('counts pets by town, whatever the capitals, and skips a one-town field', () => {
+    const f = ['Wausau', 'wausau', 'Mosinee', 'Weston', 'Wausau ', 'Mosinee'].map((town, i) => ({ id: i, town }))
+    const t = townRows(f)
+    expect(t).toMatchObject({ pets: 6, towns: 3, max: 3, more: 0 })
+    expect(t.rows.map((r) => `${r.town} ${r.count}`)).toEqual(['Wausau 3', 'Mosinee 2', 'Weston 1'])
+    expect(townRows(f.map((x) => ({ ...x, town: 'Wausau' })))).toBe(null)
+    expect(townRows(f.slice(0, 3))).toBe(null)
   })
 })

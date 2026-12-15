@@ -1,6 +1,6 @@
 import { safeSize } from '../lib/qualify.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { fetchEntries, fetchLastChance, fetchMatchups, fetchPacks, fetchRounds, fetchShelters, fetchSprints, fetchSprintStandings, fetchStats, fetchTotalsByRound } from '../lib/api.js'
+import { fetchAllSponsorMatches, fetchBonusWindows, fetchEntries, fetchLastChance, fetchMatchups, fetchMomentum, fetchPacks, fetchRounds, fetchShelters, fetchSprints, fetchSprintStandings, fetchStats, fetchTotalsByRound } from '../lib/api.js'
 import { finaleState } from '../lib/finale.js'
 import { lastChanceState, rankPool } from '../lib/lastChance.js'
 import { finalSeq } from '../lib/rounds.js'
@@ -8,9 +8,9 @@ import { nextSprint, pickSprint } from '../lib/sprints.js'
 import { stamp } from '../lib/datetime.js'
 import { PUBLIC_URL } from '../lib/env.js'
 import { contestPhase } from '../lib/phase.js'
-import { rankOpenRound } from '../lib/rank.js'
+import { rankOpenRound, unvoted } from '../lib/rank.js'
 import { roundLabel } from '../lib/rounds.js'
-import { bubbleRows, currentBracketRound, lastDecidedRound, launchStage, matchupCards, milestoneCents, roundResults, sampleScenario } from '../lib/graphics/content.js'
+import { bracketTree, bubbleRows, climberRows, closingFacts, contestNumbers, spotlightPets, townRows, currentBracketRound, lastDecidedRound, launchStage, matchupCards, milestoneCents, roundResults, sampleScene, sponsorHours, upsetCards } from '../lib/graphics/content.js'
 import { displayUrl } from '../lib/graphics/layout.js'
 import { STAFF_SIZES, buildCards, cardFile, cardSize, renderCard } from '../lib/graphics/staff.js'
 import { captionsFor } from '../lib/graphics/captions.js'
@@ -28,7 +28,8 @@ import '../components/graphics.css'
 const done = (r) => r?.status === 'resolved' || r?.status === 'closed'
 
 async function load(cid) {
-  const [rounds, entries, stats, shelters, packs] = await Promise.all([fetchRounds(cid), fetchEntries(cid), fetchStats(cid), fetchShelters(cid), fetchPacks(cid)])
+  const [rounds, entries, stats, shelters, packs, windows, allMatches] = await Promise.all([fetchRounds(cid), fetchEntries(cid), fetchStats(cid), fetchShelters(cid), fetchPacks(cid), fetchBonusWindows(cid), fetchAllSponsorMatches()])
+  const matches = allMatches.filter((m) => m.contest_id === cid)
   const bracketIds = rounds.filter((r) => r.kind === 'bracket').map((r) => r.id)
   const started = rounds.filter((r) => r.status !== 'pending').map((r) => r.id)
   const r1 = rounds.find((r) => r.seq === 1)
@@ -42,7 +43,9 @@ async function load(cid) {
   const at = Date.now()
   const picked = pickSprint(sprints, at)
   const standings = picked?.state === 'live' ? await fetchSprintStandings(picked.sprint.id, 3) : []
-  return { rounds, entries, stats, shelters, packs, matchups, totals, sprints, lastChance, standings, at }
+  // The last day's votes per pet, for the climbers card.
+  const recent = r1?.status === 'open' ? await fetchMomentum(r1.id) : new Map()
+  return { rounds, entries, stats, shelters, packs, windows, matches, matchups, totals, sprints, lastChance, standings, recent, at }
 }
 
 // The cheapest pack, for "Packs from $5".
@@ -64,8 +67,15 @@ function liveScene(contest, d) {
   const bracketStarted = d.rounds.some((r) => r.kind === 'bracket' && r.status !== 'pending')
   if (r1 && (r1.status === 'open' || (done(r1) && !bracketStarted))) {
     s.openRound = r1
-    s.ranked = rankOpenRound(d.entries, d.totals.get(r1.id) || new Map())
-    if (r1.status === 'open') s.bubble = bubbleRows(s.ranked, safeSize(bracketSize, Boolean(contest.last_chance_enabled)))
+    const t1 = d.totals.get(r1.id) || new Map()
+    // The first minutes: nobody leads until somebody has voted (lib/rank.js
+    // unvoted), so the desk offers "Voting is open" in place of a leaderboard.
+    if (r1.status === 'open' && unvoted(d.entries, t1)) {
+      s.votingOpen = { round: r1, count: d.entries.length }
+    } else {
+      s.ranked = rankOpenRound(d.entries, t1)
+      if (r1.status === 'open') s.bubble = bubbleRows(s.ranked, safeSize(bracketSize, Boolean(contest.last_chance_enabled)))
+    }
   }
   const br = currentBracketRound(d.rounds, d.matchups)
   if (br) s.bracket = { round: br, label: roundLabel(br.seq, bracketSize), cards: matchupCards(d.matchups, br, d.totals.get(br.id) || new Map(), byId) }
@@ -95,6 +105,31 @@ function liveScene(contest, d) {
   // Last Chance (0032): the pool, best first, while it runs.
   const lc = lastChanceState(r1, d.lastChance || [], now)
   if (lc?.active) s.lastChance = { rows: rankPool(lc, d.totals.get(r1.id) || new Map(), byId), closesAt: lc.closesAt }
+  // The moments: an upset in an open matchup, a round's last day, a
+  // sponsored hour coming up, and the contest in four figures.
+  if (br?.status === 'open') s.upsets = upsetCards(s.bracket.cards)
+  const open = d.rounds.find((r) => r.status === 'open')
+  if (open && !lc?.active) {
+    const facts = closingFacts({
+      round: open,
+      label: roundLabel(open.seq, bracketSize),
+      now,
+      cards: open.seq > 1 && s.bracket?.round.id === open.id ? s.bracket.cards : null,
+      bubble: open.seq === 1 ? s.bubble : null,
+    })
+    if (facts) s.closing = { facts, round: open }
+  }
+  if (phase === 'voting') s.hours = sponsorHours({ windows: d.windows, matches: d.matches, now })
+  // Meet the pet (today's and the next two), the whole bracket, the Open
+  // Round's climbers, the towns, the free vote, and Stories backdrops.
+  const stillIn = br && !done(br) ? new Set(d.matchups.filter((m) => m.round_id === br.id).flatMap((m) => [m.entry_a_id, m.entry_b_id])) : null
+  if (['submissions', 'submissions_closed', 'voting', 'intermission'].includes(phase)) s.spotlight = spotlightPets(d.entries, { now, among: stillIn })
+  s.tree = bracketTree({ bracketSize, rounds: d.rounds, matchups: d.matchups, byId })
+  if (s.ranked && r1.status === 'open' && !lc?.active) s.climbers = climberRows(d.entries, d.totals.get(r1.id) || new Map(), d.recent, s.ranked)
+  if (!bracketStarted && phase !== 'coming') s.towns = townRows(d.entries)
+  if (open && phase === 'voting' && contest.free_vote_enabled && !contest.free_vote_paused_at) s.freeVote = { closesAt: lc?.active ? lc.closesAt : open.closes_at }
+  if (br?.status === 'open') s.stories = { round: br, label: s.bracket.label, cards: s.bracket.cards }
+  if (['voting', 'counting', 'intermission', 'complete'].includes(phase)) s.numbers = contestNumbers({ entries: d.entries, stats: d.stats, final: phase === 'complete' })
   // The finale (0031), before it airs, with the finalists once they are set.
   const f = finaleState(contest, phase, now)
   if (f?.state === 'soon') {
@@ -105,48 +140,6 @@ function liveScene(contest, d) {
     s.finale = { at: f.at, finalists: a && b ? [{ entry: a, seed: a.seed }, { entry: b, seed: b.seed }] : null }
   }
   return s
-}
-
-// Every card type at once, on made-up numbers.
-function sampleScene(contest, d) {
-  const sc = sampleScenario(d.entries, { bracketSize: contest.bracket_size || 16, now: d.at })
-  if (!sc) return null
-  return {
-    contest,
-    bracketSize: sc.bracketSize,
-    phase: 'voting',
-    now: d.at,
-    shelters: d.shelters,
-    stats: { shelter_cents: sc.shelterCents },
-    // Every launch card at once, on made-up dates.
-    launch: {
-      stage: 'all',
-      opensAt: new Date(d.at + 6 * 86400e3).toISOString(),
-      closesAt: new Date(d.at + 30 * 3600e3).toISOString(),
-      votingAt: new Date(d.at + 7 * 86400e3).toISOString(),
-      entries: d.entries,
-      fromCents: fromCents(d.packs),
-      shelters: d.shelters,
-    },
-    openRound: sc.openRound,
-    ranked: sc.ranked,
-    bubble: bubbleRows(sc.ranked, sc.bracketSize),
-    bracket: { round: sc.bracketRound, label: roundLabel(2, sc.bracketSize), cards: matchupCards(sc.matchups, sc.bracketRound, sc.bracketTotals, sc.byId) },
-    results: sc.results,
-    champion: sc.champion,
-    // Last Chance and the finale. (No sprints: no prizes.)
-    lastChance: {
-      rows: sc.ranked.slice(sc.bracketSize - 1, sc.bracketSize + 4).map((r, i) => ({ ...r, rank: i + 1 })),
-      closesAt: new Date(d.at + 20 * 3600e3).toISOString(),
-    },
-    finale: {
-      at: new Date(d.at + 2 * 86400e3).toISOString(),
-      finalists: [
-        { entry: sc.champion.entry, seed: sc.champion.seed },
-        { entry: sc.champion.opponent, seed: sc.champion.opponentSeed },
-      ],
-    },
-  }
 }
 
 // One preview at a time: a page of thirty cards should not hog the tab.
@@ -256,7 +249,7 @@ export default function SocialDesk() {
 
   const groups = useMemo(() => {
     if (!data.data) return []
-    const s = sample ? sampleScene(contest, data.data) : liveScene(contest, data.data)
+    const s = sample ? sampleScene(contest, data.data, { fromCents: fromCents(data.data.packs) }) : liveScene(contest, data.data)
     if (!s) return []
     const cents = s.stats?.shelter_cents || 0
     return buildCards({ ...s, where, publicUrl: PUBLIC_URL, milestone: rounded, milestoneCents: milestoneCents(cents) })
@@ -327,8 +320,8 @@ export default function SocialDesk() {
       {!loading && !groups.length && (
         <div className="notice">
           <span>
-            <strong>Nothing to post yet.</strong> The launch cards appear once the contest has its entry dates (Setup), leaderboard cards when
-            the Open Round opens, matchup cards once the bracket is built, and the shelter total after the first vote pack sells. Tick
+            <strong>Nothing to post yet.</strong> The launch cards appear once the contest has its entry dates (Setup), a &ldquo;Voting is open&rdquo; card when
+            the Open Round opens and the leaderboard with its first vote, upset, deadline-day and sponsored-hour cards when there is one to post, matchup cards once the bracket is built, and the shelter total after the first vote pack sells. Tick
             &ldquo;sample numbers&rdquo; to preview the layouts now.
           </span>
         </div>

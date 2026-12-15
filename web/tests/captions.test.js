@@ -8,6 +8,17 @@ const pet = (name, seed, extra = {}) => ({ entry: { id: name.toLowerCase(), pet_
 const side = (name, seed, votes) => ({ id: name.toLowerCase(), entry: { id: name.toLowerCase(), pet_name: name, seed }, seed, votes })
 
 const cards = {
+  upsetAlert: { meta: { kind: 'upset', u: { lead: pet('Gus', 12, { votes: 226 }), trail: pet('Luna', 5, { votes: 212 }), gap: 14 }, round, label: 'Sweet 16', o } },
+  closing: { meta: { kind: 'closing', c: { headline: 'Last day to vote', line: 'The Sweet 16 closes Friday, Oct. 30 at 6:15 p.m.', fact: 'Closest race: Gus and Luna, three votes apart' }, round: { ...round, seq: 2 }, o } },
+  hourBonus: { meta: { kind: 'hour', h: { kind: 'bonus', title: 'Double Vote Hour', live: false, time: '6 to 7 p.m.', day: 'Thursday, Oct. 29', until: 'Until 7 p.m.', line: 'Every vote pack counts double', sponsor: 'Example Pet Supply' }, o } },
+  hourMatch: { meta: { kind: 'hour', h: { kind: 'match', title: 'Match Hour', live: true, time: '6 to 7 p.m.', day: 'Thursday, Oct. 29', until: 'Until 7 p.m.', line: 'Example Credit Union matches every vote pack for the shelters, up to $500', sponsor: 'Example Credit Union' }, o } },
+  numbers: { meta: { kind: 'numbers', n: { final: false, figures: [{ big: '24', label: 'pets entered' }, { big: '9', label: 'towns' }, { big: '12,480', label: 'votes cast' }, { big: '$4,250', label: 'for the shelters' }] }, o } },
+  spotlight: { meta: { kind: 'spotlight', entry: { id: 'gus', pet_name: 'Gus', town: 'Mosinee' }, lines: ['Also answers to Gus-Gus', 'Favorite thing: the mail carrier'], o } },
+  bracketTree: { meta: { kind: 'bracket', tree: { done: false, label: 'Elite Eight', cols: [{ slots: [{ state: 'in' }, { state: 'in' }, { state: 'out' }] }] }, o } },
+  climbers: { meta: { kind: 'climbers', rows: [{ ...pet('Maple', null), rank: 9, up: 6 }], round: { ...round, id: 'r1' }, o } },
+  towns: { meta: { kind: 'towns', t: { pets: 24, towns: 8, rows: [{ town: 'Wausau', count: 9 }, { town: 'Weston', count: 4 }, { town: 'Mosinee', count: 3 }] }, o } },
+  freeVote: { meta: { kind: 'freeVote', closesAt: round.closes_at, o } },
+  votingOpen: { meta: { kind: 'votingOpen', count: 24, round: { ...round, id: 'r1' }, o } },
   leaderboard: { meta: { kind: 'leaderboard', ranked: [{ ...pet('Ziggy', null), votes: 395, rank: 1 }], round: { ...round, id: 'r1' }, final: false, o } },
   bubble: {
     meta: {
@@ -45,6 +56,7 @@ describe('captionsFor', () => {
       expect(c.facebook.match(/https?:\/\//g)).toHaveLength(1)
       expect(c.instagram).not.toMatch(/https?:\/\//)
       expect(c.instagram).toMatch(/link in bio/)
+      expect(c.facebook).not.toMatch(/\.\.(?!\.)/)
       expect(c.short.length).toBeLessThanOrEqual(280 + 40)
       for (const text of [c.facebook, c.instagram, c.short]) {
         expect(text).not.toMatch(/donat|tax[- ]deductible|hurry|last chance|only \d+ left/i)
