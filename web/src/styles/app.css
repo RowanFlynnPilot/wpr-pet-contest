@@ -798,6 +798,11 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .kickoff h2 { font-size: clamp(30px, 6.4vw, 46px); line-height: 1.02; color: inherit; text-wrap: balance; }
 .kickoff-sub { margin: 8px 0 14px; font-size: 15.5px; line-height: 1.4; }
 .btn.kickoff-go { background: var(--teal-deep); color: #fff; border-color: transparent; }
+/* The Championship's first day: the same band, as a strip over the poster (components/TitleBout.jsx). */
+.kickoff.bout-kickoff { display: block; margin: 0 0 12px; padding: 14px 18px; text-align: center; }
+.bout-kickoff .kickoff-kicker { justify-content: center; }
+.bout-kickoff-line { position: relative; margin: 0; font-size: clamp(15.5px, 2.2vw, 19px); line-height: 1.4; text-wrap: balance; }
+.bout-kickoff-line b { display: block; font-family: var(--display); font-size: 1.25em; font-weight: 700; }
 .kickoff-pairs { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 @media (min-width: 1100px) { .kickoff-pairs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .kickoff-pairs li { min-width: 0; }

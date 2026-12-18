@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { useBracket } from '../lib/data.js'
-import { apWhen, fmtInt, plural } from '../lib/format.js'
+import { apCount, apWhen, capFirst, fmtInt, period, plural } from '../lib/format.js'
+import { kickoffRound } from '../lib/kickoff.js'
 import { useLeadChange } from '../lib/leadChange.js'
 import { matchupStanding } from '../lib/rank.js'
 import { roundLabel } from '../lib/rounds.js'
+import Confetti from './Confetti.jsx'
 import { UpsetLamp } from './FaceOff.jsx'
+import { firstSight } from './RoundKickoff.jsx'
 import PetPhoto from './PetPhoto.jsx'
 import RaceChart from './RaceChart.jsx'
 import { CrownMark, Digits, GameClock } from './Scoreboard.jsx'
@@ -55,9 +59,26 @@ export default function TitleBout({ c, round, st }) {
   const pct = total ? Math.round((a.votes / total) * 100) : 50
   const flipped = useLeadChange(`${a.id}:${b.id}`, lead.id || null, total, true)
   const label = roundLabel(round.seq, c.bracketSize)
+  // The round's first day (lib/kickoff.js): the band RoundKickoff puts over
+  // Home for every other round, here as a strip on the poster, which already
+  // has the faces. Paper falls once.
+  const kick = kickoffRound(c)?.id === round.id
+  const [fresh] = useState(() => (kick ? firstSight(round.id) : false))
+  const field = Number(c.stats?.entries) || 0
   return (
     <section className="home-arena">
       <div className="wrap">
+        {kick && (
+          <div className="kickoff bout-kickoff">
+            {fresh && <Confetti count={40} />}
+            <p className="kickoff-kicker">
+              <span className="live-dot" aria-hidden="true" /> The {label} · just opened
+            </p>
+            <p className="bout-kickoff-line">
+              <b>{field > 2 ? `${capFirst(apCount(field, 'pet'))} entered. Two are left.` : 'Two pets left.'}</b> Every count is back to zero. {period(`Voting closes ${apWhen(round.closes_at, c.now, { long: true })}`)}
+            </p>
+          </div>
+        )}
         <div className="scoreboard bout">
           <div className="sb-head">
             <span className="sb-round">
