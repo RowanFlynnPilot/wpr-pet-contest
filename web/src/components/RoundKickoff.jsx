@@ -9,7 +9,7 @@ import { Arrow } from './Icons.jsx'
 import PetPhoto from './PetPhoto.jsx'
 
 // Paper falls the first time a reader sees a round's kickoff, not on every visit.
-function firstSight(roundId) {
+export function firstSight(roundId) {
   try {
     const key = `kickoff:${roundId}`
     if (localStorage.getItem(key)) return false
