@@ -7,7 +7,7 @@
 create extension if not exists pgtap with schema extensions;
 
 begin;
-select plan(32);
+select plan(33);
 
 -- ---------------------------------------------------------------- fixtures --
 insert into auth.users (id) values ('11111111-1111-1111-1111-111111111111');
@@ -198,6 +198,16 @@ select results_eq(
   $$ select match_cents, shelter_cents from contest_stats where contest_id = 'ec000000-0000-0000-0000-0000000000e2' $$,
   $$ values (6400::bigint, 1920::bigint) $$,
   'contest_stats carries the match beside the share of sales');
+-- The public counter reads the match too (0042): as anon, through the view,
+-- with no function for anon to call.
+create temp table anon_match (cents bigint);
+grant all on anon_match to anon;
+set local role anon;
+insert into anon_match
+  select match_cents from contest_stats where contest_id = 'ec000000-0000-0000-0000-0000000000e2';
+reset role;
+select is((select cents from anon_match), 6400::bigint,
+  'the public reads the match from contest_stats, the same figure as sponsor_match_cents');
 insert into shelters (contest_id, name, payout_weight) values ('ec000000-0000-0000-0000-0000000000e2', 'Northwoods Rescue', 1);
 select results_eq(
   $$ select name, amount_cents from shelter_payouts where contest_id = 'ec000000-0000-0000-0000-0000000000e2' order by name $$,
