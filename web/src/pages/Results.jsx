@@ -5,9 +5,12 @@ import { CrownMark } from '../components/Scoreboard.jsx'
 import PetPhoto from '../components/PetPhoto.jsx'
 import RaisedCounter from '../components/RaisedCounter.jsx'
 import FinaleCard from '../components/FinaleCard.jsx'
+import ShareTools from '../components/ShareTools.jsx'
+import ShareImageButton from '../components/ShareImageButton.jsx'
+import { championRoad, roadSummary } from '../lib/championRoad.js'
 import { useBracket, useContestTotals, useEntries, useSideAwards } from '../lib/data.js'
 import { CLUB_TIERS, clubLabel } from '../lib/milestones.js'
-import { apDate, fmtInt, fmtMoney, shelterWho } from '../lib/format.js'
+import { apDate, capFirst, fmtInt, fmtMoney, plural, shelterWho } from '../lib/format.js'
 import { useDocumentTitle } from '../lib/hooks.js'
 import { finalSeq } from '../lib/rounds.js'
 import { BracketBoard } from './Bracket.jsx'
@@ -26,15 +29,21 @@ function story(seed, size) {
 }
 
 export function Champion({ c, byId }) {
-  const { matchups } = useBracket(c.rounds)
+  const { matchups, totalsByRound } = useBracket(c.rounds)
   const final = c.rounds.find((r) => r.seq === finalSeq(c.bracketSize))
   const m = final && matchups.find((x) => x.round_id === final.id)
   const champ = m?.winner_entry_id ? byId.get(m.winner_entry_id) : null
   const runnerUp = champ && byId.get(m.entry_a_id === champ.id ? m.entry_b_id : m.entry_a_id)
   if (!champ) return null
+  const road = championRoad({ champId: champ.id, rounds: c.rounds, matchups, totalsByRound, byId, bracketSize: c.bracketSize })
+  const sum = roadSummary(road)
+  const last = road[road.length - 1]
+  // The title match, as it finished. Shown once its published counts are in.
+  const score = last && !last.walkover && last.seq === final.seq && last.votes + last.against > 0 ? last : null
+  // A staged reveal: the photo settles and the crown drops onto it, then
+  // the name lands a beat later, so "is…" has its answer arrive.
   return (
-    // A staged reveal: the photo settles and the crown drops onto it, then
-    // the name lands a beat later, so "is…" has its answer arrive.
+    <>
     <section className="champion" aria-labelledby="champ-title">
       <Confetti colors={ON_SUN} />
       <div className="champ-photo">
@@ -51,11 +60,65 @@ export function Champion({ c, byId }) {
           {runnerUp ? `, beating ${runnerUp.pet_name} in the Championship` : ''}.
           {c.stats ? ` Together, voters raised ${fmtMoney(c.stats.shelter_cents, { whole: true })} for ${shelterWho(c.shelters)}.` : ''}
         </p>
+        {score && (
+          <dl className="champ-score" aria-label="The Championship, final count">
+            <div className="won">
+              <dt>{champ.pet_name}</dt>
+              <dd>{fmtInt(score.votes)}</dd>
+            </div>
+            <div>
+              <dt>{runnerUp?.pet_name || 'Runner-up'}</dt>
+              <dd>{fmtInt(score.against)}</dd>
+            </div>
+          </dl>
+        )}
         <a className="btn btn-primary" href={`#/pet/${champ.id}`}>
-          See {champ.pet_name}&rsquo;s road to the crown
+          See {champ.pet_name}&rsquo;s page
         </a>
       </div>
     </section>
+    {road.length > 0 && (
+      <section className="champ-road" aria-labelledby="road-title">
+        <div className="champ-road-head">
+          <h2 id="road-title">The road to the crown</h2>
+          <p>
+            {capFirst(plural(sum.wins, 'win'))}, {fmtInt(sum.votes)} bracket votes
+            {sum.upsets > 0 ? `, ${plural(sum.upsets, 'better seed')} beaten` : ''}
+            {sum.closest && road.length > 1 ? `. The closest: ${sum.closest.margin === 0 ? 'a tie, settled by seed' : `${plural(sum.closest.margin, 'vote')}`} in the ${sum.closest.label}` : ''}.
+          </p>
+        </div>
+        <ol className="road-stops">
+          {road.map((s) => (
+            <li key={s.seq} className={s.seq === final.seq ? 'final' : undefined}>
+              <span className="road-round">{s.label}</span>
+              {s.opponent ? (
+                <a className="road-opp" href={`#/pet/${s.opponent.id}`}>
+                  <PetPhoto entry={s.opponent} width={160} square alt="" />
+                  <span>
+                    <span className="road-beat">beat</span> {s.opponent.pet_name}
+                    {s.seed != null && <span className="road-seed"> No. {s.seed}</span>}
+                  </span>
+                </a>
+              ) : (
+                <span className="road-opp none">Advanced: the opponent left the contest</span>
+              )}
+              {!s.walkover && (
+                <span className="road-count" aria-label={`${fmtInt(s.votes)} votes to ${fmtInt(s.against)}`}>
+                  {fmtInt(s.votes)}
+                  <span aria-hidden="true">&ndash;</span>
+                  {fmtInt(s.against)}
+                </span>
+              )}
+              {s.upset && <span className="road-tag">Upset</span>}
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+    <section className="champ-share" aria-label={`Share ${champ.pet_name}`}>
+      <ShareTools entry={champ} contestName={c.contest?.name} title={`Share the ${c.contest.year} champion`} extra={<ShareImageButton entry={champ} />} compact />
+    </section>
+    </>
   )
 }
 
