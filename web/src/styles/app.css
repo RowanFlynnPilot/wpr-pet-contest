@@ -1282,6 +1282,29 @@ html:not(.is-embedded) #main, html:not(.is-embedded) .shell-wait { min-height: 1
 .champion .champ-meta { margin: 8px 0 0; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; color: var(--on-accent); }
 .champion p { color: color-mix(in srgb, var(--on-accent) 84%, transparent); font-size: 16px; margin-top: 8px; }
 .champion .btn-primary { margin-top: 14px; }
+/* The champion moment (pages/Results.jsx): the title match as it finished, the way there, and a share row. */
+.champ-score { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.champ-score > div { flex: 1 1 120px; min-width: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--on-accent) 10%, transparent); }
+.champ-score > .won { background: var(--teal-deep); color: #fff; }
+.champ-score dt { font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
+.champ-score dd { margin: 0; font-family: var(--mono); font-size: clamp(24px, 6vw, 34px); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.champ-road { margin-top: 16px; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); }
+.champ-road-head h2 { font-size: clamp(22px, 4.4vw, 28px); }
+.champ-road-head p { margin: 4px 0 14px; font-size: 15px; color: var(--ink-2); text-wrap: pretty; }
+.road-stops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: stop; }
+.road-stops li { position: relative; min-width: 0; display: grid; align-content: start; gap: 8px; padding: 12px; border: 1px solid var(--rule); border-top: 4px solid var(--teal); border-radius: 10px; background: var(--wash); }
+.road-stops li.final { border-top-color: var(--sun); }
+.road-round { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.road-opp { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.road-opp .photo { border-radius: 8px; }
+.road-opp.none { display: block; font-weight: 600; font-size: 14.5px; color: var(--ink-2); }
+.road-beat { font-weight: 500; color: var(--muted); }
+.road-seed { display: block; font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.road-count { font-family: var(--mono); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.road-count span { margin: 0 3px; color: var(--muted); }
+.road-tag { position: absolute; top: 9px; right: 10px; padding: 1px 7px; border-radius: 999px; background: var(--sun); color: var(--on-accent); font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+@media (hover: hover) and (pointer: fine) { .road-opp:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.champ-share { margin-top: 16px; }
 @media (prefers-reduced-motion: no-preference) {
   .champion .photo { animation: champ-settle 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }
   .champ-photo .crown-mark { animation: crown-drop 800ms 450ms cubic-bezier(0.16, 1, 0.3, 1) both; }
