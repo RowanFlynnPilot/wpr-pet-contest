@@ -40,6 +40,8 @@ export const NEWSROOMS = {
     adoptUrl: 'https://wausaupilotandreview.com/adopt-a-pet-central-wisconsin-pet-finder/?utm_source=pet-contest&utm_medium=adopt-button',
     adoptPetPage: 'https://wausaupilotandreview.com/adopt-a-pet-central-wisconsin-pet-finder/?utm_source=pet-contest&utm_medium=adopt-pet',
     adoptablesFeed: 'https://rowanflynnpilot.github.io/wpr-adopt-widget/pet-data.json',
+    // One pet to feature on the Shelters page: { name, petUrl, ... }.
+    featuredAdoptable: 'https://rowanflynnpilot.github.io/wpr-adopt-widget/snapshots/featured-pet.json',
     adoptRegion: 'Central Wisconsin',
     supportUrl: 'https://wausaupilotandreview.com/support-our-publication/?utm_source=pet-contest&utm_medium=widget&utm_campaign=post-purchase',
     newsletterUrl: 'https://wausaupilotandreview.com/sign-up/?utm_source=pet-contest',
@@ -75,6 +77,7 @@ export const NEWSROOMS = {
     adoptUrl: null,
     adoptPetPage: null,
     adoptablesFeed: null,
+    featuredAdoptable: null,
     adoptRegion: null,
     supportUrl: 'https://example.org/subscribe/',
     newsletterUrl: 'https://example.org/newsletter/',

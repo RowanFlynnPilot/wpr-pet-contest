@@ -5,6 +5,7 @@
 //   * PostgREST caps a response at 1000 rows; page anything that can grow.
 import { supabase } from './supabase.js'
 import { SUPABASE_URL } from './env.js'
+import { NEWSROOM } from '../config.js'
 
 const CONTEST_COLS =
   'id, year, name, status, beneficiary_split_pct, submissions_open_at, submissions_close_at, bracket_size, bracket_round_hours'
@@ -388,10 +389,13 @@ export const createCheckout = (json) => callFunction('create-checkout', { json }
 // Settles a toy intent on the mock API; see MOCK_CHECKOUT.
 export const mockPay = (id) => callFunction('mock-pay', { json: { id } })
 
-const ADOPTABLE_URL = 'https://rowanflynnpilot.github.io/wpr-adopt-widget/snapshots/featured-pet.json'
+// The newsroom's featured adoptable pet (newsrooms.js, featuredAdoptable);
+// none for a newsroom without an adoption tool. Cross-promotion only; any
+// failure hides it.
+const ADOPTABLE_URL = NEWSROOM.featuredAdoptable || null
 
-// WPR's adopt widget snapshot. Cross-promotion only; any failure hides it.
 export async function fetchFeaturedAdoptable() {
+  if (!ADOPTABLE_URL) return null
   try {
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), 6000)

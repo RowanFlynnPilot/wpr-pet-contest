@@ -1,9 +1,11 @@
-// The words in each transactional email. Pure: no env, no network, so the
-// tests render every kind directly.
+// The words in each transactional email. Pure: no network, and no env but
+// the newsroom's zone (zone.ts), so the tests render every kind directly.
 //
 // Written for a family that entered their pet, not for a customer. Every email
 // that can carry a share link does, because owners sharing their own pet is
 // what sells votes.
+
+import { TIME_ZONE } from "./zone.ts";
 
 export type NurtureKind =
   | "nurture_ready"
@@ -333,7 +335,7 @@ export type BuyerNoteRow = {
   raised_cents: number;
 };
 
-// The top of the hour a time falls in. Central is a whole-hour offset, so UTC minutes do.
+// The top of the hour a time falls in. Every U.S. zone is a whole-hour offset, so UTC minutes do.
 export function onTheHour(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -541,12 +543,12 @@ ${extras.secondary ? `<p style="margin:8px 0 24px"><a class="m-outline" href="${
   return { subject, html, text };
 }
 
-// AP style, Central time, matching the site: "Wednesday, Oct. 14 at 8 p.m."
+// AP style, in the newsroom's zone, matching the site: "Wednesday, Oct. 14 at 8 p.m."
 const AP_MONTHS = ["Jan.", "Feb.", "March", "April", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."];
 
-export function formatWhen(iso: string): string {
+export function formatWhen(iso: string, zone = TIME_ZONE): string {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
+    timeZone: zone,
     weekday: "long",
     month: "numeric",
     day: "numeric",

@@ -13,6 +13,7 @@
 //   2. the repository's Actions variables and secrets (the deploy's too)
 //   3. Auth: site URL, self-signup off, email sign-in on
 //   4. staff invited and added to admins (once the migrations are in)
+//   5. the database's clock set to the newsroom's zone (0043; the same)
 // and then lists what is left for people: Stripe, Resend, the embed, counsel.
 //
 // Safe to run again: it is how step 4 happens after the first deploy.
@@ -33,7 +34,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { adminSql, buildPlan, envLine } from "./setup-plan.mjs";
+import { adminSql, buildPlan, envLine, zoneSql } from "./setup-plan.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const API = "https://api.supabase.com/v1";
@@ -136,6 +137,7 @@ console.log("\nRepository secrets:");
 for (const s of plan.ghSecrets) console.log(`  ${s.name}${s.env ? ` (from your shell's ${s.env}${process.env[s.env] ? "" : ": NOT SET, skipped"})` : ` = ${s.value}`}`);
 console.log(`\nAuth: site URL ${plan.auth.site_url}, self-signup off, email sign-in on`);
 console.log(`Staff: ${plan.admins.length ? plan.admins.join(", ") : "none named (--admin)"}`);
+console.log(`Clock: ${plan.timeZone} (the database's, the emails' and the site's)`);
 for (const w of plan.warnings) console.log(`\n! ${w}`);
 
 if (unknown.length) {
@@ -212,8 +214,8 @@ for (const [name, value, env] of secretValues) {
 
 // 4. Staff. Needs the admins table, which the first deploy creates.
 let deployFirst = false;
+const query = (sql) => api(`/projects/${args.ref}/database/query`, { method: "POST", body: JSON.stringify({ query: sql }) });
 if (plan.admins.length) {
-  const query = (sql) => api(`/projects/${args.ref}/database/query`, { method: "POST", body: JSON.stringify({ query: sql }) });
   const table = await query("select to_regclass('public.admins') is not null as ready");
   if (!table.ok) done(false, "staff", `could not ask the database: ${table.status} ${table.text}`);
   else if (!table.body?.[0]?.ready) {
@@ -237,8 +239,23 @@ if (plan.admins.length) {
   }
 }
 
+// 5. The database's clock. Needs 0043, which the first deploy applies; the
+// database refuses to move it while a contest is taking entries or votes.
+{
+  const ready = await query("select to_regproc('public.set_newsroom_time_zone') is not null as ready, case when to_regproc('public.newsroom_time_zone') is not null then (select time_zone from newsroom_settings) end as zone");
+  if (!ready.ok) done(false, "clock", `could not ask the database: ${ready.status} ${ready.text}`);
+  else if (!ready.body?.[0]?.ready) {
+    deployFirst = true;
+    console.log("– clock: the migrations are not in yet. After the first deploy, run this again.");
+  } else if (ready.body[0].zone === plan.timeZone) done(true, "clock", `already ${plan.timeZone}`);
+  else {
+    const r = await query(zoneSql(plan.timeZone));
+    done(r.ok, `clock set to ${plan.timeZone}`, r.ok ? `was ${ready.body[0].zone}` : `${r.status} ${r.text}`);
+  }
+}
+
 console.log("\nNext:");
 console.log(`  - Push to ${args.repo}'s main (the newsroom entry is a fine first commit): its deploy job applies the migrations and ships the functions.`);
-if (deployFirst) console.log("  - Then run this command again, to invite the staff.");
+if (deployFirst) console.log("  - Then run this command again, to invite the staff and set the database's clock.");
 for (const m of plan.manual) console.log(`  - ${m}`);
 process.exit(results.every(Boolean) ? 0 : 1);

@@ -8,7 +8,7 @@ import { service } from "./db.ts";
 import { emailEnabled, sendEmail } from "./email.ts";
 import { optionalEnv } from "./env.ts";
 import { NEWSROOM } from "./newsroom.ts";
-import { bytea, centralDay, newToken, sha256 } from "./freevote.ts";
+import { bytea, voteDay, newToken, sha256 } from "./freevote.ts";
 import { parseRecipients, renderModerationAlert } from "./moderation.ts";
 import { type BuyerNoteRow, type QueueRow, render, renderBuyerNote, renderCheckoutReminder, renderFreeVoteReminder } from "./templates.ts";
 
@@ -287,7 +287,7 @@ export async function sweepReminders(limit = 50): Promise<SweepResult> {
     // link proves nothing, so it can sit in a header and a server log.
     const token = newToken();
     const unsubToken = newToken();
-    const day = centralDay();
+    const day = voteDay();
     const { error: claimError } = await service.from("free_vote_reminders").insert({
       voter_id: row.voter_id,
       reminder_day: day,
