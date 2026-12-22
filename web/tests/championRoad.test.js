@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { championRoad, roadSummary } from '../src/lib/championRoad.js'
+import { championRoad, finalFour, roadSummary } from '../src/lib/championRoad.js'
 
 const pet = (id, seed) => ({ id, pet_name: id, seed })
 const byId = new Map([pet('nova', 6), pet('a', 11), pet('b', 3), pet('c', 2), pet('gigi', 8)].map((e) => [e.id, e]))
@@ -57,5 +57,31 @@ describe('roadSummary', () => {
 
   it('has no closest call when every round was a walkover', () => {
     expect(roadSummary([{ walkover: true, votes: 0 }]).closest).toBe(null)
+  })
+})
+
+describe('finalFour', () => {
+  const all = new Map([...byId, ['d', pet('d', 1)]])
+  const ms = [...matchups, m('r4', 'gigi', 'd', 'gigi'), m('r3', 'gigi', 'y', 'gigi')]
+  const totals = new Map([...totalsByRound, ['r4', t([['nova', 509], ['c', 38], ['gigi', 366], ['d', 358]])]])
+  const four = (over = {}) => finalFour({ rounds, matchups: ms, totalsByRound: totals, byId: all, bracketSize: 16, ...over })
+
+  it('lists the runner-up first, then the semifinal losers by seed', () => {
+    expect(four().map((f) => [f.entry.id, f.runnerUp])).toEqual([['gigi', true], ['d', false], ['c', false]])
+  })
+
+  it('carries each pet\'s wins, bracket votes and the count it went out on', () => {
+    const [gigi, d] = four()
+    expect(gigi).toMatchObject({ wins: 3, votes: 976, exit: { label: 'Championship', votes: 610, against: 900 } })
+    expect(gigi.exit.beatenBy.id).toBe('nova')
+    expect(d).toMatchObject({ wins: 0, votes: 358, exit: { label: 'Final Four', votes: 358, against: 366 } })
+  })
+
+  it('leaves out a pet that is no longer public, and is empty before the final is decided', () => {
+    const gone = new Map(all)
+    gone.delete('c')
+    expect(four({ byId: gone }).map((f) => f.entry.id)).toEqual(['gigi', 'd'])
+    const open = rounds.map((r) => (r.id === 'r5' ? { ...r, status: 'open' } : r))
+    expect(four({ rounds: open })).toEqual([])
   })
 })

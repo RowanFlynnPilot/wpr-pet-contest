@@ -7,7 +7,7 @@ import RaisedCounter from '../components/RaisedCounter.jsx'
 import FinaleCard from '../components/FinaleCard.jsx'
 import ShareTools from '../components/ShareTools.jsx'
 import ShareImageButton from '../components/ShareImageButton.jsx'
-import { championRoad, roadSummary } from '../lib/championRoad.js'
+import { championRoad, finalFour, roadSummary } from '../lib/championRoad.js'
 import { useBracket, useContestTotals, useEntries, useSideAwards } from '../lib/data.js'
 import { CLUB_TIERS, clubLabel } from '../lib/milestones.js'
 import { apDate, capFirst, fmtInt, fmtMoney, plural, shelterWho } from '../lib/format.js'
@@ -37,6 +37,7 @@ export function Champion({ c, byId }) {
   if (!champ) return null
   const road = championRoad({ champId: champ.id, rounds: c.rounds, matchups, totalsByRound, byId, bracketSize: c.bracketSize })
   const sum = roadSummary(road)
+  const four = finalFour({ rounds: c.rounds, matchups, totalsByRound, byId, bracketSize: c.bracketSize })
   const last = road[road.length - 1]
   // The title match, as it finished. Shown once its published counts are in.
   const score = last && !last.walkover && last.seq === final.seq && last.votes + last.against > 0 ? last : null
@@ -113,6 +114,36 @@ export function Champion({ c, byId }) {
             </li>
           ))}
         </ol>
+      </section>
+    )}
+    {four.length > 0 && (
+      <section className="champ-four" aria-labelledby="four-title">
+        <div className="champ-road-head">
+          <h2 id="four-title">The rest of the Final Four</h2>
+          <p>{capFirst(plural(four.length, 'pet'))} came within a round or two of the crown.</p>
+        </div>
+        <ul className="four-list">
+          {four.map((f) => (
+            <li key={f.entry.id}>
+              <a className="four-card" href={`#/pet/${f.entry.id}`}>
+                <PetPhoto entry={f.entry} width={320} square alt="" />
+                <span className="four-body">
+                  <span className="four-title">{f.runnerUp ? 'Runner-up' : 'Final Four'}</span>
+                  <span className="four-name">{f.entry.pet_name}</span>
+                  <span className="four-meta">
+                    {f.entry.seed != null ? `No. ${f.entry.seed} seed` : ''}
+                    {f.entry.seed != null && f.entry.town ? ' · ' : ''}
+                    {f.entry.town || ''}
+                  </span>
+                  <span className="four-line">
+                    {capFirst(plural(f.wins, 'bracket win'))}, {fmtInt(f.votes)} bracket votes.
+                    {f.exit.beatenBy ? ` Fell to ${f.exit.beatenBy.pet_name} in the ${f.exit.label}, ${fmtInt(f.exit.votes)} to ${fmtInt(f.exit.against)}.` : ''}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
     )}
     <section className="champ-share" aria-label={`Share ${champ.pet_name}`}>
