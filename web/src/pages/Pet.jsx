@@ -507,7 +507,7 @@ function BracketPanel({ c, entry, entries, byId, bracket, state }) {
         <FaceOff a={me} b={opp} leading here />
         <RaceChart round={round} a={me} b={opp} now={c.now} />
         <p className="sb-note">
-          {entry.pet_name} is the {c.contest.year} {c.contest.name} champion. Scores count each round&rsquo;s votes; totals reset every
+          {entry.pet_name} is the {String(c.contest.name).includes(String(c.contest.year)) ? '' : `${c.contest.year} `}{c.contest.name} champion. Scores count each round&rsquo;s votes; totals reset every
           round. <a href="#/results">See the final bracket</a>
         </p>
       </Scoreboard>
@@ -695,14 +695,16 @@ export default function Pet({ route }) {
   // Every round's votes, for the milestone clubs.
   const contestTotals = useContestTotals(c.rounds)
 
-  // In the bracket, "more pets" means the ones still in it.
+  // In the bracket, "more pets" means the ones still in it. Once the
+  // champion is named nobody is still running, so it is every pet again.
+  const running = states && c.phase !== 'complete'
   const more = useMemo(() => {
     if (!entry || !entries.length) return []
-    const pool = states ? entries.filter((e) => ['alive', 'champion'].includes(states.get(e.id)?.status)) : entries
+    const pool = running ? entries.filter((e) => ['alive', 'champion'].includes(states.get(e.id)?.status)) : entries
     const i = pool.findIndex((e) => e.id === entry.id)
     const rest = i >= 0 ? [...pool.slice(i + 1), ...pool.slice(0, i)] : pool
     return rest.filter((e) => e.id !== entry.id).slice(0, 4)
-  }, [entries, entry, states])
+  }, [entries, entry, states, running])
 
   if (!entry) {
     const settled = !loading && (fromList || single.data !== undefined || single.error)
@@ -851,7 +853,7 @@ export default function Pet({ route }) {
       {more.length > 0 && (
         <section className="section" aria-labelledby="more-title">
           <div className="section-head">
-            <h2 id="more-title">{states ? 'Still in the running' : 'More pets'}</h2>
+            <h2 id="more-title">{running ? 'Still in the running' : 'More pets'}</h2>
             <a className="more" href="#/gallery">
               See them all <Arrow size={14} />
             </a>
