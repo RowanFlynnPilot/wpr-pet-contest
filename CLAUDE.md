@@ -96,6 +96,13 @@ These are load-bearing. Do not soften them.
 - **Moderation is audited.** Only `moderate_entry` changes an entry's status,
   run as the moderator (not the service role) so `moderated_by` is the real
   person. The `moderation_recorded` constraint backs it up.
+- **The clock is the newsroom's, and one setting** (0043). No function names
+  a zone: each asks `newsroom_time_zone()`, Central until set. Only
+  `set_newsroom_time_zone` changes it, as the database owner (no API role),
+  and never while a contest is taking entries or votes: free votes carry the
+  day they were counted on. `NEWSROOM_TIME_ZONE` on the functions and
+  `timeZone` in `newsrooms.js` must say the same; `scripts/setup.mjs` sets
+  all three from the entry.
 - **Free votes are written only by `free_vote_record`** (0019), reached
   through the `free-vote` function once the voter has proved the address: an
   emailed code, an emailed link, or a browser token issued after one. No API
@@ -317,7 +324,7 @@ dates.)
 ```
 supabase start
 supabase db reset          # applies migrations/ in order, then seed.sql
-supabase test db           # pgTAP: access, bracket, contest admin, disqualify, engagement, free vote, hardening, health, lifecycle, moderation, moderation alerts, email retry, reschedule round, schedule notice, late entry pass, round hourly, last chance cut, cheers and reminders, last chance, profile, referrals, sprints, finale, tally, withdrawal
+supabase test db           # pgTAP: access, bracket, contest admin, disqualify, engagement, free vote, hardening, health, lifecycle, moderation, moderation alerts, newsroom time zone, email retry, reschedule round, schedule notice, late entry pass, round hourly, last chance cut, cheers and reminders, last chance, profile, referrals, sprints, finale, tally, withdrawal
 supabase functions serve --env-file supabase/tests/integration/functions.env
 deno test --allow-env --allow-read supabase/functions/_shared
 npm --prefix web run e2e   # browser tests; mutate the DB, so reset after

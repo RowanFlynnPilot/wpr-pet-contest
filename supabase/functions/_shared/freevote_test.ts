@@ -2,7 +2,7 @@
 import { assert, assertEquals, assertMatch, assertNotEquals } from "jsr:@std/assert@1";
 import {
   bytea,
-  centralDay,
+  voteDay,
   cleanCode,
   cleanToken,
   codeHash,
@@ -78,7 +78,9 @@ Deno.test("throwaway inboxes are refused, subdomains included; real ones are not
 });
 
 Deno.test("the Central day matches the database's, across the end of daylight time", () => {
-  assertEquals(centralDay(new Date("2026-11-01T05:30:00Z")), "2026-11-01");
-  assertEquals(centralDay(new Date("2026-11-02T05:30:00Z")), "2026-11-01");
-  assertEquals(centralDay(new Date("2026-11-02T06:30:00Z")), "2026-11-02");
+  assertEquals(voteDay(new Date("2026-11-01T05:30:00Z")), "2026-11-01");
+  assertEquals(voteDay(new Date("2026-11-02T05:30:00Z")), "2026-11-01");
+  assertEquals(voteDay(new Date("2026-11-02T06:30:00Z")), "2026-11-02");
+  // In Los Angeles that moment is still the evening before.
+  assertEquals(voteDay(new Date("2026-11-02T06:30:00Z"), "America/Los_Angeles"), "2026-11-01");
 });

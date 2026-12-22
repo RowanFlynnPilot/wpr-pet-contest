@@ -167,6 +167,8 @@ Deno.test("formatting helpers", () => {
   assertStringIncludes(formatWhen("2026-10-15T17:00:00Z"), "Thursday, Oct. 15 at noon");
   assertStringIncludes(formatWhen("2026-07-04T05:00:00Z"), "Saturday, July 4 at midnight");
   assertStringIncludes(formatWhen("2026-11-20T14:30:00Z"), "Friday, Nov. 20 at 8:30 a.m.");
+  // Another newsroom's clock: the same instant, an hour earlier in Denver.
+  assertStringIncludes(formatWhen("2026-10-15T01:00:00Z", "America/Denver"), "Wednesday, Oct. 14 at 7 p.m.");
 });
 
 Deno.test("the free-vote code email puts the code in the subject and offers the link", () => {

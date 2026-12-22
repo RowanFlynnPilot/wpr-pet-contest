@@ -3,7 +3,7 @@
 // before submissions open. Contest status itself still moves only through the
 // Rounds tab (open_submissions, open_round, close_round).
 import { useState } from 'react'
-import { RULES } from '../config.js'
+import { NEWSROOM, RULES } from '../config.js'
 import { fromLocalInput, stamp, toLocalInput } from '../lib/datetime.js'
 import { APP_BASE, PUBLIC_URL, STRIPE_PUBLISHABLE_KEY } from '../lib/env.js'
 import { useNow } from '../lib/hooks.js'
@@ -80,7 +80,7 @@ export function NewContestForm({ from, onCreated, onCancel }) {
   const year = (from?.year || new Date().getFullYear() - 1) + 1
   const [d, setD] = useState({
     year,
-    name: from?.name?.replace(/\d{4}/, String(year)) || `Cutest Pet in Marathon County ${year}`,
+    name: from?.name?.replace(/\d{4}/, String(year)) || `Cutest Pet in ${NEWSROOM.region} ${year}`,
     split: from?.beneficiary_split_pct ?? 50,
     open: '',
     close: '',

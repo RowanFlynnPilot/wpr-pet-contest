@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import PetPhoto from '../components/PetPhoto.jsx'
+import { NEWSROOM } from '../config.js'
 import { stamp } from '../lib/datetime.js'
 import { admin, callAdmin, q, SessionError } from './adminClient.js'
 import { ErrorNote, useAsync, useDesk } from './shared.jsx'
@@ -343,7 +344,7 @@ export default function Moderation() {
     const n = queue.length
     document.title = `${n ? `(${n}) ` : ''}Moderation — Pet contest desk`
     return () => {
-      document.title = 'Pet contest desk — Wausau Pilot & Review'
+      document.title = `Pet contest desk — ${NEWSROOM.name}`
     }
   }, [queue.length])
 

@@ -7,6 +7,7 @@
 // SHA-256. Connection addresses are kept only as keyed hashes.
 
 import { DISPOSABLE_DOMAINS } from "./disposable.ts";
+import { TIME_ZONE } from "./zone.ts";
 
 const enc = new TextEncoder();
 
@@ -89,7 +90,7 @@ export function isDisposable(email: string): boolean {
   return false;
 }
 
-// The Central calendar day, as the database counts it (free_vote_day).
-export function centralDay(at = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(at);
+// The newsroom's calendar day, as the database counts it (free_vote_day).
+export function voteDay(at = new Date(), zone = TIME_ZONE): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(at);
 }

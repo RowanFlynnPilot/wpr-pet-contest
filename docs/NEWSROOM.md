@@ -42,14 +42,15 @@ own hue so a red brand never reads as an error.
   (regenerate with `web/scripts/og-card.py` after changing the faces).
 - Your own Supabase project, Stripe account and Resend account, set up per
   `docs/LAUNCH.md`. Each newsroom runs its own copy; nothing is shared.
-- The functions' `NEWSROOM_NAME`, `NEWSROOM_PHONE`, `NEWSROOM_BRAND_COLOR` and
-  `NEWSROOM_PAPER_COLOR` secrets, so the emails and the staff refusal carry
+- The functions' `NEWSROOM_NAME`, `NEWSROOM_PHONE`, `NEWSROOM_TIME_ZONE`,
+  `NEWSROOM_BRAND_COLOR` and `NEWSROOM_PAPER_COLOR` secrets, so the emails and the staff refusal carry
   your name (defaults are WPR's), `NEWSROOM_BADGE_URL` (an https address for
   the seal beside your name at the top of each email; without it the name
   stands alone), and `STAFF_EMAIL_DOMAINS` for your staff.
 - Optionally an adoption page (`adoptUrl`), the JSON feed of its pets
   (`adoptablesFeed`, the shape of WPR's adopt widget's `pet-data.json`) and
-  the area to name (`adoptRegion`): the "Meet a pet" button. Leave them null
+  the area to name (`adoptRegion`): the "Meet a pet" button. `featuredAdoptable`
+  is one pet's JSON for the Shelters page, or null. Leave them null
   and the button does not render. `adoptPetPage`, a page that opens one pet
   from `#pet/aap-<id>` (WPR's adopt widget does), sends the pet's name and
   photo to that pet; without it they go to the pet's own Adopt-a-Pet page.
@@ -72,10 +73,12 @@ node scripts/setup.mjs ... --apply    # does it
 
 It sets the function secrets that follow from the entry (name, phone,
 colors, addresses), makes the random ones, sets the repository's variables
-and deploy secrets, fixes the Auth settings, and invites the staff. It needs
+and deploy secrets, fixes the Auth settings, invites the staff, and sets the database's clock
+(`set_newsroom_time_zone`, 0043) to the entry's `timeZone`. It needs
 `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` in the shell and prints
 names, never values. The migrations and functions go in with the fork's
-first push to main; run the script once more after that to add the staff.
+first push to main; run the script once more after that to add the staff
+and set the clock.
 It ends with the list only people can do (Stripe, Resend, the embed,
 counsel); `node scripts/preflight.mjs` then checks the whole thing.
 

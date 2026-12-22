@@ -11,6 +11,8 @@ export const REF = /^[a-z0-9]{20}$/;
 export const REPO = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/;
 // Strict on purpose: these addresses are written into a SQL statement.
 export const EMAIL = /^[a-z0-9._+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+// An IANA zone name, as newsrooms.js spells it. Also written into SQL.
+export const ZONE = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){1,2}$/;
 
 export function pagesUrl(repo) {
   const [owner, name] = repo.split("/");
@@ -64,6 +66,7 @@ export function buildPlan(input, existing) {
   const admins = [...new Set((input.admins ?? []).map((a) => a.trim().toLowerCase()).filter(Boolean))];
   for (const a of admins) if (!EMAIL.test(a)) problems.push(`--admin ${a} is not an address this script will write`);
   if (input.publicUrl && !/^https:\/\/\S+\/$/.test(input.publicUrl)) problems.push("--public-url must be https and end with /");
+  if (n && !ZONE.test(n.timeZone ?? "")) problems.push(`the newsroom entry's timeZone must be a zone name like America/Denver, not ${n.timeZone ?? "nothing"}`);
   if (problems.length) return { problems };
 
   const site = pagesUrl(repo);
@@ -81,6 +84,7 @@ export function buildPlan(input, existing) {
     PUBLIC_URL: input.publicUrl || site,
     NEWSROOM_NAME: n.name,
     NEWSROOM_PHONE: n.phone,
+    NEWSROOM_TIME_ZONE: n.timeZone,
     ...(brand ? { NEWSROOM_BRAND_COLOR: brand } : {}),
     ...(paper ? { NEWSROOM_PAPER_COLOR: paper } : {}),
     STAFF_EMAIL_DOMAINS: input.staffDomains || host(n.url),
@@ -141,7 +145,13 @@ export function buildPlan(input, existing) {
     "Then: node scripts/preflight.mjs --ref " + ref + " --repo " + repo,
   ].filter(Boolean);
 
-  return { problems: [], warnings, site, base, functionSecrets, kept, generated, ghVariables, ghSecrets, auth, admins, manual };
+  return { problems: [], warnings, site, base, functionSecrets, kept, generated, ghVariables, ghSecrets, auth, admins, timeZone: n.timeZone, manual };
+}
+
+// The database's clock (0043). The zone passed ZONE above; nothing else is interpolated.
+export function zoneSql(zone) {
+  if (!ZONE.test(zone ?? "")) throw new Error(`refusing to write ${zone}`);
+  return `select set_newsroom_time_zone('${zone}') as zone`;
 }
 
 // The admins statement. Addresses passed EMAIL above; nothing else is interpolated.

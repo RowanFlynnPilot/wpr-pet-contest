@@ -157,6 +157,8 @@ pet is what sells votes, so this is worth the setup.
       after round 1, so budget for the $20 plan for the contest month.
 - [ ] `supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="Wausau Pilot & Review <pets@wausaupilotandreview.com>" CRON_SECRET=<random>`
 - [ ] Another newsroom also sets `NEWSROOM_NAME`, `NEWSROOM_PHONE`,
+      `NEWSROOM_TIME_ZONE` (with the database's clock, `set_newsroom_time_zone`;
+      `scripts/setup.mjs` does both),
       `NEWSROOM_BRAND_COLOR` (the site's `--brand-ink`) and `NEWSROOM_PAPER_COLOR`
       (`--cream`): the emails' kicker, footer, button and paper, and the staff
       refusal. Unset, they are WPR's.

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { adminSql, buildPlan, envLine, pagesUrl, token } from "./setup-plan.mjs";
+import { adminSql, buildPlan, envLine, pagesUrl, token, zoneSql } from "./setup-plan.mjs";
 import { NEWSROOMS } from "../web/src/newsrooms.js";
 
 const css = readFileSync(new URL("../web/src/styles/tokens.css", import.meta.url), "utf8");
@@ -88,6 +88,19 @@ test("bad input stops before anything runs", () => {
   assert.ok(buildPlan(input({ admins: ["x'); drop table admins;--@example.org"] }), none()).problems.length);
   assert.throws(() => adminSql(["a'b@example.org"]));
   assert.match(adminSql(["ed@example.org", "jo@example.org"]), /in \('ed@example\.org', 'jo@example\.org'\) on conflict do nothing/);
+});
+
+test("the clock comes from the newsroom entry, for the emails and the database", () => {
+  const p = buildPlan(input(), none());
+  assert.equal(secret(p, "NEWSROOM_TIME_ZONE"), "America/Denver");
+  assert.equal(p.timeZone, "America/Denver");
+  assert.equal(zoneSql("America/Denver"), "select set_newsroom_time_zone('America/Denver') as zone");
+  assert.equal(zoneSql("America/Indiana/Indianapolis"), "select set_newsroom_time_zone('America/Indiana/Indianapolis') as zone");
+  assert.throws(() => zoneSql("America/Denver'); drop table admins;--"));
+  assert.throws(() => zoneSql("Mountain"));
+  const gazette = input().newsroom;
+  assert.ok(buildPlan(input({ newsroom: { ...gazette, timeZone: "Mountain time" } }), none()).problems.length);
+  assert.ok(buildPlan(input({ newsroom: { ...gazette, timeZone: undefined } }), none()).problems.length);
 });
 
 test("env lines survive names with ampersands, apostrophes and dollars", () => {

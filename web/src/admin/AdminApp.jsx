@@ -239,7 +239,7 @@ export default function AdminApp() {
 
   useEffect(() => {
     if (!admin) return
-    document.title = 'Pet contest desk — Wausau Pilot & Review'
+    document.title = `Pet contest desk — ${NEWSROOM.name}`
     admin.auth.getSession().then(({ data }) => setSession(data.session))
     const { data: sub } = admin.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => sub.subscription.unsubscribe()
