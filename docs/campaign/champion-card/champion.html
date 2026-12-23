@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gigi, 2026 champion: the home page card</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500..900&family=JetBrains+Mono:wght@700&family=Public+Sans:wght@400;600;700;800&display=swap">
+<style>
+/* The champion card for wausaupilotandreview.com's home page, in the look of
+   the walkthrough's cover (docs/video/walkthrough.src.html). Two sizes from
+   one page: ?format=square (1080 x 1080) and ?format=wide (1200 x 628).
+   Headless Edge or Chrome renders each to PNG (--screenshot, --window-size,
+   --virtual-time-budget=9000), with ?photo= set to the entry photo's public
+   address. The photo is Gigi's own entry photo, served by the contest; the
+   figures are the contest's final public ones. */
+:root {
+  --deep: #1f4b45; --sun: #f4b942; --mint: #d9ebe7; --soft: #b9d6d0;
+  --display: 'Schibsted Grotesk', Arial, sans-serif;
+  --sans: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+html, body { margin: 0; background: var(--deep) }
+#stage { position: relative; overflow: hidden; background: var(--deep); color: #fff; font-family: var(--sans) }
+.abs { position: absolute; margin: 0 }
+.paws { left: 0; top: 0; opacity: .07 }
+.mast { display: flex; align-items: center }
+.mast img.badge { border-radius: 50%; background: #fff }
+.mast img.word { filter: invert(1) }
+.rule { height: 4px; background: #fff; box-shadow: 0 10px 0 -8px #fff }
+.kick { margin: 0; font-weight: 800; font-family: var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--sun); line-height: 1.2 }
+h1 { margin: 0; font-family: var(--display); font-weight: 780; letter-spacing: -.04em; line-height: .86; color: var(--sun) }
+.is { margin: 0; font-family: var(--display); font-weight: 640; letter-spacing: -.025em; line-height: 1.02 }
+.how { margin: 0; font-weight: 400; color: var(--mint); line-height: 1.35 }
+.how b { font-weight: 700; color: #fff }
+.photo { border: 6px solid #fff; overflow: hidden; background: #16352f; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .55); box-sizing: border-box }
+.photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; display: block }
+.tag { background: var(--sun); color: #1a1a1a; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; border-radius: 999px; white-space: nowrap }
+.stats { display: flex }
+.stat { display: flex; flex-direction: column }
+.stat + .stat { border-left: 2px solid rgba(255, 255, 255, .28) }
+.stat b { font-family: var(--mono); font-weight: 700; color: #fff; letter-spacing: -.02em; line-height: 1 }
+.stat span { color: var(--soft); font-weight: 600; line-height: 1.25 }
+.foot { display: flex; align-items: center; justify-content: space-between }
+.with { display: flex; align-items: center; color: var(--soft); font-weight: 600 }
+/* Moments' logo: a drawing by the owner's son. */
+.with img { flex: none; border: 3px solid #fff; object-fit: cover; background: #fff }
+.cta { background: #fff; color: var(--deep); font-family: var(--display); font-weight: 760; letter-spacing: -.01em; border-radius: 999px; white-space: nowrap }
+
+/* Square, 1080 x 1080 */
+[data-format="square"] #stage, [data-format="square"] .paws { width: 1080px; height: 1080px }
+[data-format="square"] .mast { left: 70px; top: 52px; gap: 20px }
+[data-format="square"] .mast img.badge { width: 80px; height: 80px }
+[data-format="square"] .mast img.word { height: 40px }
+[data-format="square"] .rule { left: 70px; top: 160px; width: 940px }
+[data-format="square"] .copy { left: 70px; top: 228px; width: 500px; display: flex; flex-direction: column; gap: 22px }
+[data-format="square"] .kick { font-size: 24px }
+[data-format="square"] h1 { font-size: 216px; margin-left: -8px }
+[data-format="square"] .is { font-size: 54px; margin-top: 14px }
+[data-format="square"] .how { font-size: 28px }
+[data-format="square"] .photo { right: 70px; top: 214px; width: 400px; height: 500px; border-radius: 30px }
+[data-format="square"] .tag { right: 96px; top: 688px; font-size: 20px; padding: 14px 24px }
+[data-format="square"] .stats { left: 70px; top: 772px; width: 940px }
+[data-format="square"] .stat { gap: 10px; padding: 0 30px }
+[data-format="square"] .stat:first-child { padding-left: 0 }
+[data-format="square"] .stat b { font-size: 60px }
+[data-format="square"] .stat span { font-size: 23px }
+[data-format="square"] .foot { left: 70px; bottom: 48px; width: 940px }
+[data-format="square"] .with { gap: 16px; font-size: 24px }
+[data-format="square"] .with img { width: 68px; height: 68px; border-radius: 14px }
+[data-format="square"] .cta { font-size: 30px; padding: 20px 34px }
+
+/* Wide, 1200 x 628 */
+[data-format="wide"] #stage, [data-format="wide"] .paws { width: 1200px; height: 628px }
+[data-format="wide"] .mast { left: 56px; top: 34px; gap: 14px }
+[data-format="wide"] .mast img.badge { width: 54px; height: 54px }
+[data-format="wide"] .mast img.word { height: 28px }
+[data-format="wide"] .rule { left: 56px; top: 104px; width: 700px; height: 3px }
+[data-format="wide"] .copy { left: 56px; top: 134px; width: 700px; display: flex; flex-direction: column; gap: 12px }
+[data-format="wide"] .kick { font-size: 17px }
+[data-format="wide"] h1 { font-size: 150px; margin-left: -6px }
+[data-format="wide"] .is { font-size: 38px; margin-top: 12px }
+[data-format="wide"] .how { font-size: 20px }
+[data-format="wide"] .photo { right: 56px; top: 34px; width: 340px; height: 430px; border-radius: 24px; border-width: 5px }
+[data-format="wide"] .tag { right: 76px; top: 442px; font-size: 15px; padding: 10px 18px }
+[data-format="wide"] .stats { left: 56px; top: 436px; width: 720px }
+[data-format="wide"] .stat { gap: 7px; padding: 0 22px }
+[data-format="wide"] .stat:first-child { padding-left: 0 }
+[data-format="wide"] .stat b { font-size: 40px }
+[data-format="wide"] .stat span { font-size: 16px }
+[data-format="wide"] .foot { left: 56px; bottom: 34px; width: 1088px }
+[data-format="wide"] .with { gap: 12px; font-size: 17px }
+[data-format="wide"] .with img { width: 50px; height: 50px; border-radius: 10px; border-width: 2px }
+[data-format="wide"] .cta { font-size: 22px; padding: 14px 26px }
+</style>
+</head>
+<body data-format="square">
+<div id="stage">
+  <svg class="abs paws" id="paws" aria-hidden="true"></svg>
+  <div class="abs mast"><img class="badge" src="../../../web/public/wpr-typewriter-badge.png" alt=""><img class="word" src="../../../web/public/wpr-wordmark.png" alt="Wausau Pilot &amp; Review"></div>
+  <div class="abs rule"></div>
+  <div class="abs copy">
+    <p class="kick">2026 champion</p>
+    <h1>Gigi</h1>
+    <p class="is">is the Cutest Pet in Marathon County</p>
+    <p class="how">She beat Nova in the Championship, <b>1,133 to 979</b>.</p>
+  </div>
+  <div class="abs photo"><img id="pet" alt="Gigi, from Wausau"></div>
+  <div class="abs tag">No. 8 seed · Wausau</div>
+  <div class="abs stats">
+    <div class="stat"><b>$4,995</b><span>raised for Moments<br>Foster Care</span></div>
+    <div class="stat"><b>20,461</b><span>votes from<br>readers</span></div>
+    <div class="stat"><b>120</b><span>pets from<br>14 towns</span></div>
+  </div>
+  <div class="abs foot">
+    <div class="with"><img src="../../../web/public/moments-foster-care.jpg" alt=""><span>With Moments Foster Care, Hatley</span></div>
+    <div class="cta">See how it all played out →</div>
+  </div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const format = q.get('format') === 'wide' ? 'wide' : 'square';
+document.body.dataset.format = format;
+const [W, H] = format === 'wide' ? [1200, 628] : [1080, 1080];
+// Gigi's entry photo, from the contest's public bucket (build.mjs passes it).
+document.getElementById('pet').src = q.get('photo') || '';
+// Paw prints, placed from an index, as on the walkthrough's cover.
+const svg = document.getElementById('paws');
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+let out = '';
+for (let i = 0; i < (format === 'wide' ? 14 : 18); i++) {
+  const x = 60 + ((i * 397) % (W - 100)), y = 60 + ((i * 263) % (H - 100)), r = ((i * 47) % 50) - 25, s = 0.8 + ((i * 13) % 5) / 10;
+  out += `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" fill="#fff"><ellipse cx="0" cy="18" rx="22" ry="18"/><ellipse cx="-24" cy="-8" rx="8" ry="11"/><ellipse cx="-8" cy="-18" rx="8" ry="11"/><ellipse cx="8" cy="-18" rx="8" ry="11"/><ellipse cx="24" cy="-8" rx="8" ry="11"/></g>`;
+}
+svg.innerHTML = out;
+</script>
+</body>
+</html>
